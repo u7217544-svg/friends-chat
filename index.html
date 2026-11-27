@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#4338ca">
+<title>Friends Chat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M12 16h40v28H30L18 54V44h-6z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#eeecf8; --panel:#fff; --text:#1c1b2e; --muted:#6b6a80; --line:#dddbeb; --mine:#dcdfff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#11111b; --panel:#1b1b29; --text:#ececf6; --muted:#a3a2ba; --line:#2f2e44; --mine:#38366f; color-scheme:dark; } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; border-radius:12px; background:var(--panel); padding:10px 16px; }
+  button:disabled { opacity:.5; }
+  input { width:100%; min-width:0; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); }
+  .primary { background:#4f46e5; color:#fff; font-weight:600; }
+  .green { background:#15803d; color:#fff; font-weight:600; }
+  .red { background:#dc2626; color:#fff; font-weight:600; }
+  .grow { flex:1; min-width:0; }
+  .muted { color:var(--muted); font-size:14px; }
+  #join { height:100%; overflow:auto; display:grid; place-items:center; padding:16px; }
+  #join form { width:min(380px,100%); background:var(--panel); padding:24px; border-radius:20px; display:flex; flex-direction:column; gap:14px; }
+  #join input { background:var(--bg); }
+  label { font-size:14px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  label input { color:var(--text); }
+  .row { display:flex; gap:8px; align-items:center; }
+  #room { height:100vh; height:100dvh; max-width:760px; margin:0 auto; display:flex; flex-direction:column; }
+  header { background:#4338ca; color:#fff; padding:10px 12px; display:flex; gap:8px; align-items:center; }
+  header strong, header small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header small { font-size:13px; opacity:.85; }
+  header button { background:rgb(255 255 255 / .16); color:#fff; padding:8px 11px; font-size:14px; white-space:nowrap; }
+  header button.green { background:#16a34a; }
+  #banner { display:flex; gap:8px; align-items:center; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  #messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .msg { align-self:flex-start; max-width:82%; background:var(--panel); padding:7px 11px; border-radius:4px 14px 14px 14px; flex:none; }
+  .msg.mine { align-self:flex-end; background:var(--mine); border-radius:14px 4px 14px 14px; }
+  .msg b { display:block; font-size:13px; color:#6d63f5; }
+  .msg p { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
+  .msg time { display:block; text-align:right; font-size:11px; color:var(--muted); }
+  .empty { margin:auto; text-align:center; max-width:280px; }
+  footer.composer { display:flex; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--line); }
+  .composer input[type=text] { background:var(--bg); }
+  .composer button { background:var(--bg); }
+  .composer button.primary { background:#4f46e5; }
+  #call { position:fixed; inset:0; z-index:10; background:#0c0b16; color:#fff; display:flex; flex-direction:column; }
+  #callStatus { padding:calc(10px + env(safe-area-inset-top)) 14px 10px; text-align:center; font-size:14px; }
+  #tiles { flex:1; min-height:0; display:grid; gap:6px; padding:0 6px; grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); }
+  #tiles.many { grid-template-columns:1fr 1fr; }
+  @media (min-aspect-ratio:1/1) { #tiles.two { grid-template-columns:1fr 1fr; } }
+  .tile { position:relative; background:#1c1b2e; border-radius:14px; overflow:hidden; min-height:0; }
+  .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .tile.mirror video { transform:scaleX(-1); }
+  .tile span { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; }
+  .tile.off video { opacity:0; }
+  .controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:12px 8px calc(14px + env(safe-area-inset-bottom)); }
+  .controls button { background:rgb(255 255 255 / .16); color:#fff; padding:12px 14px; }
+  .controls button.on { background:#fff; color:#1c1b2e; }
+  .controls button.red { background:#dc2626; }
+  #toast { position:fixed; z-index:20; left:50%; bottom:90px; transform:translateX(-50%); background:#26253a; color:#fff; padding:10px 16px; border-radius:12px; width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
+</style>
+</head>
+<body>
+
+<main id="join">
+  <form id="joinForm">
+    <h1>Friends Chat</h1>
+    <p class="muted">Chat and video call with friends. Everyone who uses the same room code is together.</p>
+    <label>Your name <input id="name" maxlength="30" required autocomplete="nickname"></label>
+    <label>Room code
+      <span class="row"><input id="code" maxlength="30" required autocapitalize="none" autocomplete="off"><button type="button" id="newCode">New</button></span>
+    </label>
+    <button class="primary" id="joinBtn">Join room</button>
+  </form>
+</main>
+
+<section id="room" hidden>
+  <header>
+    <div class="grow"><strong id="title"></strong><small id="status"></small></div>
+    <button id="invite">Invite</button>
+    <button id="videoBtn" class="green">Video call</button>
+    <button id="leave">Exit</button>
+  </header>
+  <div id="banner" hidden><span class="grow" id="bannerText"></span><button class="green" id="bannerJoin">Join call</button></div>
+  <div id="messages" aria-live="polite"></div>
+  <footer class="composer">
+    <button type="button" id="photoBtn" aria-label="Send photo">📷</button>
+    <input type="file" id="photo" accept="image/*" hidden>
+    <input type="text" id="text" maxlength="2000" placeholder="Message" autocomplete="off">
+    <button type="button" id="send" class="primary">Send</button>
+  </footer>
+</section>
+
+<section id="call" hidden>
+  <div id="callStatus"></div>
+  <div id="tiles"></div>
+  <div class="controls">
+    <button id="mic">Mute</button>
+    <button id="cam">Camera off</button>
+    <button id="flip">Flip</button>
+    <button id="back">Chat</button>
+    <button id="end" class="red">End call</button>
+  </div>
+</section>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+<script>
+'use strict';
+/*
+ * No own server: one person's browser (the "hub") passes chat messages to the
+ * others, and video goes directly between phones. The free public PeerJS service
+ * only helps the phones find each other. If the hub person leaves, another
+ * person's browser takes over automatically.
+ */
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
+};
+const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+const cleanCode = (s) => s.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
+
+let S = null; // everything about the room we are in
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+}
+
+/* ---------- message safety: never trust what arrives ---------- */
+function cleanMessage(m) {
+  if (!m || typeof m.id !== 'string') return null;
+  const text = typeof m.text === 'string' ? m.text.slice(0, 2000) : '';
+  const img = typeof m.img === 'string' && m.img.length < 260000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img) ? m.img : '';
+  if (!text && !img) return null;
+  return {
+    id: m.id.slice(0, 40), uid: String(m.uid || '').slice(0, 40), name: String(m.name || 'Friend').slice(0, 30),
+    text, img, at: Number(m.at) || Date.now(),
+  };
+}
+function addToList(list, m) {
+  if (list.some((x) => x.id === m.id)) return false;
+  list.push(m);
+  list.sort((a, b) => a.at - b.at);
+  while (list.length > 150) list.shift();
+  // Keep only the newest photos so storage and joining stay light.
+  const photos = list.filter((x) => x.img);
+  for (const old of photos.slice(0, Math.max(0, photos.length - 8))) {
+    old.img = '';
+    old.text ||= '📷 Photo (no longer saved)';
+  }
+  return true;
+}
+
+/* ---------- hub: runs in one person's browser ---------- */
+function startHub(session) {
+  return new Promise((resolve) => {
+    const hub = new Peer(session.hubId);
+    const members = new Map(); // peer id -> { conn, info, seen }
+    let opened = false;
+    const finish = () => { clearTimeout(timer); resolve(); };
+    const timer = setTimeout(() => { if (!opened) { hub.destroy(); finish(); } }, 7000);
+    const roster = () => [...members.values()].map((m) => m.info);
+    const sendAll = (data) => { for (const m of members.values()) if (m.conn.open) m.conn.send(data); };
+    const publish = () => sendAll({ t: 'members', members: roster() });
+    const info = (id, d, old) => ({
+      id, uid: old?.uid || String(d.uid || '').slice(0, 40), name: String(d.name || old?.name || 'Friend').slice(0, 30),
+      inCall: Boolean(d.inCall), mic: Boolean(d.mic), cam: Boolean(d.cam),
+    });
+    const remove = (id, conn) => {
+      if (members.get(id)?.conn !== conn) return;
+      members.delete(id);
+      publish();
+    };
+    hub.on('open', () => {
+      if (S !== session) { hub.destroy(); return finish(); }
+      opened = true;
+      session.hub = hub;
+      hub.sweep = setInterval(() => {
+        for (const [id, m] of members) if (Date.now() - m.seen > 16000) { m.conn.close(); remove(id, m.conn); }
+      }, 4000);
+      return finish();
+    });
+    hub.on('connection', (conn) => {
+      conn.on('data', (d) => {
+        if (!d || typeof d !== 'object') return;
+        const known = members.get(conn.peer);
+        if (d.t === 'hello') {
+          members.set(conn.peer, { conn, info: info(conn.peer, d), seen: Date.now() });
+          conn.send({ t: 'welcome', history: session.history, members: roster() });
+          publish();
+          return;
+        }
+        if (!known || known.conn !== conn) return;
+        known.seen = Date.now();
+        if (d.t === 'ping') conn.send({ t: 'pong' });
+        else if (d.t === 'status') { known.info = info(conn.peer, d, known.info); publish(); }
+        else if (d.t === 'bye') remove(conn.peer, conn);
+        else if (d.t === 'chat') {
+          const m = cleanMessage({ ...d.m, uid: known.info.uid, name: known.info.name, at: Date.now() });
+          if (m) sendAll({ t: 'chat', m });
+        }
+      });
+      conn.on('close', () => remove(conn.peer, conn));
+    });
+    hub.on('disconnected', () => { if (opened && !hub.destroyed) setTimeout(() => !hub.destroyed && hub.reconnect(), 2000); });
+    hub.on('error', (err) => {
+      // "unavailable-id" simply means somebody else is already the hub.
+      if (!opened) { hub.destroy(); finish(); } else console.warn(err.type);
+    });
+  });
+}
+
+/* ---------- connection to the room ---------- */
+async function connectHub() {
+  const session = S;
+  if (!session || session.connecting || session.conn) return;
+  if (session.me.destroyed) return;
+  if (session.me.disconnected) { session.me.reconnect(); retry(); return; }
+  session.connecting = true;
+  if (!session.hub || session.hub.destroyed) await startHub(session);
+  if (S !== session) return;
+  session.connecting = false;
+  const conn = session.me.connect(session.hubId, { reliable: true });
+  if (!conn) { retry(); return; }
+  session.conn = conn;
+  session.heard = Date.now();
+  conn.on('open', () => conn.send({ t: 'hello', ...myInfo() }));
+  conn.on('data', (d) => { if (S === session && session.conn === conn) onData(d); });
+  conn.on('close', () => lost(conn));
+}
+function retry() {
+  const session = S;
+  if (!session) return;
+  clearTimeout(session.retryTimer);
+  session.retryTimer = setTimeout(connectHub, 800 + Math.random() * 2000);
+}
+function lost(conn) {
+  if (!S || S.conn !== conn) return;
+  S.conn = null;
+  S.ready = false;
+  conn.close();
+  render();
+  retry();
+}
+function myInfo() {
+  return { uid: S.uid, name: S.name, inCall: Boolean(S.stream), mic: S.micOn, cam: S.camOn };
+}
+function toHub(data) {
+  if (S?.ready && S.conn?.open) S.conn.send(data);
+}
+function onData(d) {
+  if (!d || typeof d !== 'object') return;
+  S.heard = Date.now();
+  if (d.t === 'welcome') {
+    S.ready = true;
+    for (const raw of Array.isArray(d.history) ? d.history : []) receive(raw, false);
+    setMembers(d.members);
+    for (const m of S.outbox) toHub({ t: 'chat', m });
+  } else if (d.t === 'members') setMembers(d.members);
+  else if (d.t === 'chat') receive(d.m, true);
+}
+function setMembers(list) {
+  if (!Array.isArray(list)) return;
+  const wasCalling = S.members.some((m) => m.inCall && m.id !== S.me.id);
+  S.members = list;
+  for (const m of list) if (m.inCall) S.lastInCall.set(m.id, Date.now());
+  const caller = list.find((m) => m.inCall && m.id !== S.me.id);
+  if (caller && !wasCalling && !S.stream) {
+    navigator.vibrate?.([300, 150, 300]);
+    toast(`${caller.name} started a video call`);
+  }
+  syncCalls();
+  render();
+}
+function receive(raw, live) {
+  const m = cleanMessage(raw);
+  if (!m) return;
+  S.outbox = S.outbox.filter((x) => x.id !== m.id);
+  if (!addToList(S.history, m)) return;
+  store.set(`fc-history-${S.code}`, S.history);
+  renderMessages(m.uid === S.uid);
+  if (live && m.uid !== S.uid && (document.hidden || !$('call').hidden)) navigator.vibrate?.(120);
+}
+function sendChat(fields) {
+  const m = { id: randomCode(), uid: S.uid, name: S.name, at: Date.now(), ...fields };
+  S.outbox.push(m);
+  toHub({ t: 'chat', m });
+  renderMessages(true);
+}
+
+/* ---------- video call ---------- */
+function blankVideo() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 160, height: 120 });
+  const paint = () => canvas.getContext('2d').fillRect(0, 0, 160, 120);
+  paint();
+  const track = canvas.captureStream(1).getVideoTracks()[0];
+  const timer = setInterval(() => (track.readyState === 'live' ? paint() : clearInterval(timer)), 1000);
+  return track;
+}
+async function joinCall() {
+  if (!S) return;
+  if (S.stream) { S.showCall = true; render(); return; }
+  if (S.starting) return;
+  if (!S.ready) { toast('Still connecting. Try again in a moment.'); return; }
+  if (S.members.filter((m) => m.inCall).length >= 6) { toast('This call is full (6 people).'); return; }
+  const session = S;
+  session.starting = true;
+  const audio = { echoCancellation: true, noiseSuppression: true };
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } } });
+  } catch {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio });
+      stream.addTrack(blankVideo());
+      session.noCamera = true;
+      toast('Camera not available. Joining with voice only.');
+    } catch {
+      toast('Please allow microphone and camera, then try again.');
+    }
+  }
+  session.starting = false;
+  if (!stream) return;
+  if (S !== session) { stream.getTracks().forEach((t) => t.stop()); return; }
+  Object.assign(S, { stream, micOn: true, camOn: !S.noCamera, showCall: true, facing: 'user' });
+  toHub({ t: 'status', ...myInfo() });
+  render();
+}
+function dropCall(id) {
+  const c = S.calls.get(id);
+  if (!c) return;
+  S.calls.delete(id);
+  c.media.close();
+}
+function bindCall(media) {
+  const entry = { media, stream: null, since: Date.now() };
+  S.calls.set(media.peer, entry);
+  media.on('stream', (stream) => { if (S?.calls.get(media.peer) === entry) { entry.stream = stream; render(); } });
+  media.on('close', () => { if (S?.calls.get(media.peer) === entry) { S.calls.delete(media.peer); render(); } });
+  media.on('error', () => { if (S?.calls.get(media.peer) === entry) dropCall(media.peer); });
+}
+function onIncomingCall(media) {
+  if (!S?.stream) { media.close(); return; }
+  dropCall(media.peer);
+  bindCall(media);
+  media.answer(S.stream);
+}
+// Connects to everyone in the call. Of any two people, only one dials.
+function syncCalls() {
+  if (!S?.stream) return;
+  const now = Date.now();
+  for (const [id, c] of S.calls) {
+    const member = S.members.find((m) => m.id === id);
+    const age = now - c.since;
+    const gone = !member && now - (S.lastInCall.get(id) || c.since) > 10000;
+    const hungUp = member && !member.inCall && age > 3000;
+    const state = c.media.peerConnection?.connectionState;
+    const stuck = (!c.stream && age > 15000) || state === 'failed';
+    if (gone || hungUp || stuck) dropCall(id);
+  }
+  if (!S.ready || !S.members.some((m) => m.id === S.me.id && m.inCall)) return;
+  for (const m of S.members) {
+    if (!m.inCall || m.id === S.me.id || S.calls.has(m.id) || !(S.me.id < m.id)) continue;
+    const media = S.me.call(m.id, S.stream);
+    if (media) bindCall(media);
+  }
+}
+function endCall() {
+  if (!S?.stream) return;
+  for (const id of [...S.calls.keys()]) dropCall(id);
+  S.stream.getTracks().forEach((t) => t.stop());
+  Object.assign(S, { stream: null, showCall: false, noCamera: false });
+  toHub({ t: 'status', ...myInfo() });
+  render();
+}
+async function flipCamera() {
+  const session = S;
+  if (!session?.stream || session.noCamera) return;
+  const old = session.stream.getVideoTracks()[0];
+  const facing = session.facing === 'user' ? 'environment' : 'user';
+  old.stop(); // phones open one camera at a time
+  let track;
+  try {
+    track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } } })).getVideoTracks()[0];
+    session.facing = facing;
+  } catch {
+    track = blankVideo();
+    toast('Could not switch camera.');
+  }
+  if (S !== session || !session.stream) { track.stop(); return; }
+  track.enabled = session.camOn;
+  session.stream.removeTrack(old);
+  session.stream.addTrack(track);
+  for (const c of session.calls.values()) {
+    const sender = c.media.peerConnection?.getSenders().find((s) => s.track?.kind === 'video' || s.track === old);
+    await sender?.replaceTrack(track);
+  }
+  render();
+}
+
+/* ---------- screen ---------- */
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function renderMessages(toBottom) {
+  const box = $('messages');
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  const waiting = S.outbox.map((m) => ({ ...m, waiting: true }));
+  const nodes = [...S.history, ...waiting].map((m) => {
+    const mine = m.uid === S.uid;
+    const node = el('div', mine ? 'msg mine' : 'msg');
+    if (!mine) node.append(el('b', '', m.name));
+    if (m.img) {
+      const img = el('img');
+      img.alt = 'Photo';
+      img.onload = () => { if (near || toBottom) box.scrollTop = box.scrollHeight; };
+      img.src = m.img;
+      node.append(img);
+    }
+    if (m.text) node.append(el('p', '', m.text));
+    const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    node.append(el('time', '', m.waiting ? 'Sending…' : when));
+    return node;
+  });
+  if (!nodes.length) nodes.push(el('p', 'empty muted', 'Tap Invite to send the link to your friends. Then say hello!'));
+  box.replaceChildren(...nodes);
+  if (near || toBottom) box.scrollTop = box.scrollHeight;
+}
+const tiles = new Map();
+function drawTile(id, stream, label, camOn, isMe) {
+  let t = tiles.get(id);
+  if (!t) {
+    t = el('div', 'tile');
+    const video = el('video');
+    Object.assign(video, { autoplay: true, playsInline: true, muted: isMe });
+    t.append(video, el('span'));
+    tiles.set(id, t);
+    $('tiles').append(t);
+  }
+  const video = t.firstChild;
+  const key = stream ? stream.getTracks().map((x) => x.id).join() : '';
+  if (video.dataset.key !== key) {
+    video.dataset.key = key;
+    video.srcObject = stream ? new MediaStream(stream.getTracks()) : null;
+    if (stream) video.play().catch(() => document.addEventListener('click', () => video.play(), { once: true }));
+  }
+  t.lastChild.textContent = label;
+  t.classList.toggle('off', !camOn);
+  t.classList.toggle('mirror', isMe && S.facing === 'user');
+}
+function render() {
+  if (!S) return;
+  const others = S.members.filter((m) => m.id !== S.me.id);
+  $('title').textContent = `Room: ${S.code}`;
+  $('status').textContent = !S.ready ? 'Connecting…'
+    : others.length ? `Online: you, ${others.map((m) => m.name).join(', ')}` : 'Only you are here';
+  const inCall = others.filter((m) => m.inCall);
+  $('banner').hidden = Boolean(S.stream && S.showCall) || (!S.stream && !inCall.length);
+  $('bannerText').textContent = S.stream ? 'You are in a video call'
+    : `📹 ${inCall.map((m) => m.name).join(', ')} in video call`;
+  $('bannerJoin').textContent = S.stream ? 'Return' : 'Join call';
+  $('videoBtn').disabled = !S.ready;
+  $('call').hidden = !(S.stream && S.showCall);
+  if (!S.stream) {
+    for (const t of tiles.values()) t.remove();
+    tiles.clear();
+    return;
+  }
+  drawTile('me', S.stream, S.micOn ? 'You' : 'You 🔇', S.camOn, true);
+  const shown = new Set(['me']);
+  for (const [id, c] of S.calls) {
+    const m = S.members.find((x) => x.id === id);
+    const label = `${m?.name || 'Friend'}${m && !m.mic ? ' 🔇' : ''}${c.stream ? '' : ' (connecting…)'}`;
+    drawTile(id, c.stream, label, m ? m.cam : true, false);
+    shown.add(id);
+  }
+  for (const [id, t] of tiles) if (!shown.has(id)) { t.remove(); tiles.delete(id); }
+  $('tiles').className = shown.size > 2 ? 'many' : shown.size === 2 ? 'two' : '';
+  $('callStatus').textContent = shown.size > 1 ? `${shown.size} people in call` : 'Waiting for friends to join the call…';
+  $('mic').textContent = S.micOn ? 'Mute' : 'Unmute';
+  $('mic').classList.toggle('on', !S.micOn);
+  $('cam').textContent = S.camOn ? 'Camera off' : 'Camera on';
+  $('cam').classList.toggle('on', !S.camOn);
+  $('cam').disabled = $('flip').disabled = Boolean(S.noCamera);
+}
+
+/* ---------- join and exit ---------- */
+function joinRoom(name, code) {
+  if (!window.Peer || !window.RTCPeerConnection) {
+    toast('Could not load. Check your internet and open this page in Chrome or Safari.');
+    return;
+  }
+  let uid = store.get('fc-uid', null);
+  if (!uid) store.set('fc-uid', (uid = randomCode()));
+  store.set('fc-name', name);
+  store.set('fc-code', code);
+  history.replaceState(null, '', `#${code}`);
+  const me = new Peer();
+  S = {
+    name, code, uid, me, hubId: `friendschat-v1-${code}`, hub: null, conn: null, ready: false, connecting: false,
+    members: [], history: store.get(`fc-history-${code}`, []).map(cleanMessage).filter(Boolean), outbox: [],
+    stream: null, calls: new Map(), lastInCall: new Map(), micOn: true, camOn: true, showCall: false, heard: Date.now(),
+  };
+  const session = S;
+  me.on('open', () => { if (S === session) connectHub(); });
+  me.on('call', (media) => { if (S === session) onIncomingCall(media); });
+  me.on('disconnected', () => setTimeout(() => { if (S === session && !me.destroyed && me.disconnected) me.reconnect(); }, 2000));
+  me.on('error', (err) => {
+    if (S !== session) return;
+    if (err.type === 'peer-unavailable' && err.message.includes(session.hubId)) lost(session.conn);
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) toast('Network problem. Trying again…');
+    else if (err.type === 'browser-incompatible') toast('This browser cannot make calls. Use Chrome or Safari.');
+  });
+  // The library closes the connection for good after some errors.
+  me.on('close', () => {
+    if (S !== session) return;
+    leaveRoom();
+    toast('Could not connect. Check your internet and join again.');
+  });
+  session.tick = setInterval(() => {
+    if (session.conn) {
+      toHub({ t: 'ping' });
+      if (Date.now() - session.heard > 15000) lost(session.conn);
+    }
+    syncCalls();
+    render();
+  }, 3000);
+  $('join').hidden = true;
+  $('room').hidden = false;
+  render();
+  renderMessages(true);
+}
+function leaveRoom() {
+  if (!S) return;
+  const session = S;
+  endCall();
+  toHub({ t: 'bye' });
+  S = null;
+  clearInterval(session.tick);
+  clearTimeout(session.retryTimer);
+  // A short pause lets the goodbye message leave first.
+  setTimeout(() => {
+    clearInterval(session.hub?.sweep);
+    session.hub?.destroy();
+    session.me.destroy();
+  }, 200);
+  $('room').hidden = true;
+  $('call').hidden = true;
+  $('join').hidden = false;
+}
+
+$('joinForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  const code = cleanCode($('code').value);
+  if (!name) return toast('Enter your name');
+  if (code.length < 4) return toast('Room code needs at least 4 letters or numbers');
+  return joinRoom(name, code);
+});
+$('newCode').onclick = () => { $('code').value = randomCode(); };
+$('leave').onclick = leaveRoom;
+$('invite').onclick = async () => {
+  const link = `${location.href.split('#')[0]}#${S.code}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Friends Chat', text: 'Join my chat room', url: link });
+    else { await navigator.clipboard.writeText(link); toast('Link copied. Send it to your friends.'); }
+  } catch (err) {
+    if (err.name !== 'AbortError') prompt('Copy this link:', link);
+  }
+};
+function sendText() {
+  const text = $('text').value.trim();
+  if (!text || !S) return;
+  sendChat({ text });
+  $('text').value = '';
+  $('text').focus();
+}
+$('send').onclick = sendText;
+$('text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) sendText(); });
+$('photoBtn').onclick = () => $('photo').click();
+$('photo').onchange = async () => {
+  const file = $('photo').files[0];
+  $('photo').value = '';
+  if (!file || !S) return;
+  const session = S;
+  try {
+    const bitmap = await createImageBitmap(file);
+    let size = 1000;
+    let img;
+    do {
+      const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bitmap.width * k)), height: Math.max(1, Math.round(bitmap.height * k)) });
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      img = canvas.toDataURL('image/jpeg', 0.7);
+      size *= 0.75;
+    } while (img.length >= 200000);
+    if (S === session) sendChat({ img });
+  } catch {
+    toast('Could not read that photo');
+  }
+};
+$('videoBtn').onclick = joinCall;
+$('bannerJoin').onclick = joinCall;
+$('back').onclick = () => { S.showCall = false; render(); };
+$('end').onclick = endCall;
+$('flip').onclick = flipCamera;
+$('mic').onclick = () => {
+  S.micOn = !S.micOn;
+  S.stream.getAudioTracks().forEach((t) => { t.enabled = S.micOn; });
+  toHub({ t: 'status', ...myInfo() });
+  render();
+};
+$('cam').onclick = () => {
+  S.camOn = !S.camOn;
+  S.stream.getVideoTracks().forEach((t) => { t.enabled = S.camOn; });
+  toHub({ t: 'status', ...myInfo() });
+  render();
+};
+window.addEventListener('pagehide', leaveRoom);
+
+$('name').value = store.get('fc-name', '');
+$('code').value = cleanCode(location.hash.slice(1)) || store.get('fc-code', '') || randomCode();
+window.addEventListener('hashchange', () => { const c = cleanCode(location.hash.slice(1)); if (!S && c) $('code').value = c; });
+</script>
+</body>
+</html>
