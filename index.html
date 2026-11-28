@@ -102,8 +102,8 @@
   .tile.off video { opacity:0; }
   .bottom { padding:8px 8px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
   .controls { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; width:100%; max-width:460px; margin:0 auto; }
-  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:repeat(8,1fr); max-width:860px; } }
-  #screenBtn[hidden] ~ #end { grid-column:span 2; }
+  #screenBtn:not([hidden]) ~ #end { grid-column:span 4; }
+  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; max-width:900px; } #screenBtn:not([hidden]) ~ #end { grid-column:auto; } }
   .controls button, #filters button, #music button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 6px; font-size:15px; border:1px solid rgb(255 255 255 / .18); }
   .controls button.on, #filters button.on { background:#fff; color:#1c1b2e; }
   .controls button.red { background:#dc2626; }
@@ -192,6 +192,7 @@
       <button id="flip">Flip</button>
       <button id="filterBtn">Filter</button>
       <button id="musicBtn">Music</button>
+      <button id="qualityBtn">Video: HD</button>
       <button id="screenBtn">Share screen</button>
       <button id="toChat">Chat</button>
       <button id="end" class="red">End</button>
@@ -226,6 +227,13 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* blocked */ } },
 };
 const MAX_ROOMS = 5;
+const CAMERA = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
+// For 1, 2, or 3 and more friends: [most bits per second sent to each, short side of the picture].
+const QUALITY = {
+  hd: { label: 'HD', plans: [[1500000, 720], [900000, 540], [500000, 360]] },
+  sd: { label: 'Normal', plans: [[800000, 480], [500000, 360], [300000, 360]] },
+  low: { label: 'Low', plans: [[250000, 270], [180000, 270], [120000, 180]] },
+};
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥'];
 const FILTERS = { none: 'Normal', bw: 'B&W', sepia: 'Sepia', warm: 'Warm', cool: 'Cool', bright: 'Bright', vivid: 'Vivid', soft: 'Soft' };
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
@@ -619,7 +627,7 @@ let audioCtx = null;
 function unlockSound() {
   try {
     if (!audioCtx) {
-      audioCtx = new AudioContext();
+      audioCtx = new AudioContext({ latencyHint: 'playback' });
       // While a song plays, your voice passes through here too, so keep it running.
       audioCtx.onstatechange = () => { if (call?.music && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); };
     }
@@ -672,12 +680,13 @@ async function joinCall(R) {
   }
   if (!R.ready) { toast('Still connecting. Try again in a moment.'); return; }
   if (R.members.filter((m) => m.inCall).length >= 6) { toast('This call is full (6 people).'); return; }
-  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, filter: 'none', show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false };
+  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, filter: 'none', show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false, quality: store.get('fc-quality', 'hd') };
+  if (!Object.hasOwn(QUALITY, c.quality)) c.quality = 'hd';
   call = c;
   const audio = { echoCancellation: true, noiseSuppression: true };
   let stream = null;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', ...CAMERA } });
   } catch {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -778,7 +787,7 @@ async function flipCamera() {
   old.stop(); // phones open one camera at a time
   let track;
   try {
-    track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } } })).getVideoTracks()[0];
+    track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...CAMERA } })).getVideoTracks()[0];
     c.facing = facing;
   } catch {
     track = blankVideo();
@@ -789,6 +798,49 @@ async function flipCamera() {
   track.enabled = c.camOn;
   swapTrack(c, old, track);
   render();
+}
+
+/* ---------- picture and sound quality ---------- */
+// Matches what this phone sends to the number of people, so a weak network is not overloaded.
+function tune(c) {
+  const [rate, side] = QUALITY[c.quality].plans[Math.min(c.calls.size, 3) - 1] || QUALITY[c.quality].plans[0];
+  const shared = Boolean(c.screen);
+  for (const [id, entry] of c.calls) {
+    const pc = entry.media.peerConnection;
+    if (!pc?.remoteDescription || pc.signalingState !== 'stable') continue;
+    for (const sender of pc.getSenders()) {
+      const { track } = sender;
+      if (!track) continue;
+      // Sound goes first: it must not break up because the video is using the network.
+      let set = { maxBitrate: c.music ? 64000 : 40000, priority: 'high', networkPriority: 'high' };
+      let keep = '';
+      if (track.kind === 'video') {
+        const { width, height } = track.getSettings();
+        const short = Math.min(width || 0, height || 0);
+        set = {
+          maxBitrate: Math.round((shared ? Math.max(rate, 800000) : rate) * (c.music ? 0.75 : 1)),
+          scaleResolutionDownBy: shared || !short ? 1 : Math.max(1, short / side),
+        };
+        keep = shared ? 'maintain-resolution' : 'maintain-framerate'; // sharp text, or smooth movement
+      }
+      const key = JSON.stringify([track.id, set, keep]);
+      if (sender.fcKey === key) continue;
+      const settings = sender.getParameters();
+      if (!settings.encodings?.length) continue;
+      Object.assign(settings.encodings[0], set);
+      if (keep) settings.degradationPreference = keep;
+      sender.fcKey = key;
+      sender.setParameters(settings).catch(() => { sender.fcKey = ''; });
+    }
+    // While a friend plays a song, hold a little more sound in reserve so it does not break up.
+    const wait = c.R.members.find((m) => m.id === id)?.music ? 400 : null;
+    for (const receiver of pc.getReceivers()) {
+      if (receiver.track.kind !== 'audio') continue;
+      if ('jitterBufferTarget' in receiver) {
+        if (receiver.jitterBufferTarget !== wait) receiver.jitterBufferTarget = wait;
+      } else if ('playoutDelayHint' in receiver) receiver.playoutDelayHint = wait && wait / 1000;
+    }
+  }
 }
 
 /* ---------- screen sharing (computers only: phone browsers do not allow it) ---------- */
@@ -865,6 +917,7 @@ async function startMusic(file) {
   c.music = m;
   c.musicOpen = true;
   $('filters').hidden = true;
+  m.track.contentHint = 'music';
   swapTrack(c, mic, m.track);
   const current = () => call === c && c.music === m;
   const changed = () => { if (current()) { shareStatus(c); render(); } };
@@ -1130,6 +1183,8 @@ function renderCall() {
     $('songName').textContent = c.music.name;
     $('songPlay').textContent = c.music.audio.paused ? 'Play' : 'Pause';
   }
+  $('qualityBtn').textContent = `Video: ${QUALITY[c.quality].label}`;
+  tune(c);
   $('screenBtn').hidden = !canShareScreen;
   $('screenBtn').textContent = c.screen ? 'Stop sharing' : 'Share screen';
   $('screenBtn').classList.toggle('on', Boolean(c.screen));
@@ -1314,6 +1369,14 @@ $('songStop').onclick = () => {
 };
 $('volume').oninput = () => { if (call?.music) call.music.volume.gain.value = $('volume').value / 100; };
 $('screenBtn').onclick = toggleScreen;
+$('qualityBtn').onclick = () => {
+  if (!call) return;
+  const order = Object.keys(QUALITY);
+  call.quality = order[(order.indexOf(call.quality) + 1) % order.length];
+  store.set('fc-quality', call.quality);
+  toast({ hd: 'HD video: sharpest, uses the most data', sd: 'Normal video: uses less data', low: 'Low video: for slow internet' }[call.quality]);
+  render();
+};
 for (const [id, label] of Object.entries(FILTERS)) {
   const b = el('button', '', label);
   b.dataset.filter = id;
