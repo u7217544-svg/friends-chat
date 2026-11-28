@@ -55,13 +55,19 @@
   .msg.mine { align-self:flex-end; background:var(--mine); border-radius:14px 4px 14px 14px; }
   .msg b { display:block; font-size:13px; color:var(--accent); }
   .msg p { white-space:pre-wrap; overflow-wrap:anywhere; }
-  .msg img, .msg video { display:block; max-width:100%; max-height:320px; border-radius:8px; }
-  .msg audio { display:block; max-width:100%; }
+  .msg img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
   .msg time { display:block; text-align:right; font-size:11px; color:var(--muted); }
   .msg em { color:var(--muted); }
   .quote { border-left:3px solid var(--accent); background:rgb(127 127 160 / .15); border-radius:6px; padding:3px 8px; margin-bottom:4px; font-size:13px; overflow-wrap:anywhere; }
-  .file { display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
-  .file button, .file a { align-self:flex-start; background:#4f46e5; color:#fff; border-radius:10px; padding:6px 14px; font-size:14px; text-decoration:none; }
+  .msg { touch-action:pan-y; }
+  .msg.flash { outline:3px solid var(--accent); }
+  .quote { cursor:pointer; }
+  .reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .reacts button { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:0 8px; font-size:15px; }
+  .reacts button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  #sheet .faces { display:flex; gap:4px; }
+  #sheet .faces button { flex:1; min-width:0; padding:6px 0; font-size:24px; }
+  #sheet .faces button.on { background:var(--mine); box-shadow:0 0 0 2px var(--accent); }
   .empty { margin:auto; text-align:center; max-width:280px; }
   #replyBar { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--panel); border-top:1px solid var(--line); font-size:14px; }
   #replyBar div { border-left:3px solid var(--accent); padding-left:8px; }
@@ -77,6 +83,7 @@
   #sheet { align-items:flex-end; }
   #sheet > div { width:min(500px,100%); background:var(--panel); border-radius:18px 18px 0 0; padding:12px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
   #sheet button { background:var(--bg); }
+  #sheet button.red { background:#dc2626; }
   #ring { align-items:center; padding:20px; }
   #ring > div { width:min(340px,100%); background:var(--panel); border-radius:22px; padding:28px 20px; text-align:center; display:flex; flex-direction:column; gap:12px; }
   #ringIcon { font-size:56px; animation:shake 1s infinite; }
@@ -94,13 +101,19 @@
   .tile span { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
   .tile.off video { opacity:0; }
   .bottom { padding:8px 8px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  .controls { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; width:100%; max-width:460px; margin:0 auto; }
-  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:repeat(6,1fr); max-width:760px; } }
-  .controls button, #filters button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 13px; font-size:15px; border:1px solid rgb(255 255 255 / .18); }
+  .controls { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; width:100%; max-width:460px; margin:0 auto; }
+  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:repeat(8,1fr); max-width:860px; } }
+  #screenBtn[hidden] ~ #end { grid-column:span 2; }
+  .controls button, #filters button, #music button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 6px; font-size:15px; border:1px solid rgb(255 255 255 / .18); }
   .controls button.on, #filters button.on { background:#fff; color:#1c1b2e; }
   .controls button.red { background:#dc2626; }
   #filters { display:flex; gap:7px; overflow-x:auto; padding-bottom:2px; }
   #filters button { flex:none; font-size:14px; padding:8px 13px; }
+  #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:460px; margin:0 auto; background:rgb(20 18 38 / .85); border-radius:14px; padding:10px; font-size:14px; }
+  #music button { padding:7px 10px; font-size:14px; }
+  #music label { flex-direction:row; color:#fff; }
+  #music input { padding:0; border:0; background:none; }
+  .tile.shared video { object-fit:contain; background:#000; }
 
   /* two people: friend fills the screen, you sit in a corner */
   #call.duo #tiles { position:absolute; inset:0; display:block; padding:0; }
@@ -156,23 +169,30 @@
   <div id="emoji" hidden></div>
   <footer class="composer">
     <button type="button" id="emojiBtn" aria-label="Emoji">😀</button>
-    <button type="button" id="attachBtn" aria-label="Send photo or file">📎</button>
-    <input type="file" id="file" hidden>
+    <button type="button" id="photoBtn" aria-label="Send photo">📷</button>
+    <input type="file" id="photo" accept="image/*" hidden>
     <input type="text" id="text" maxlength="2000" placeholder="Message" autocomplete="off">
     <button type="button" id="send" class="primary">Send</button>
   </footer>
 </section>
 
 <section id="call" hidden>
-  <div id="callStatus"></div>
+  <div id="callStatus" class="clip"></div>
   <div id="tiles"></div>
   <div class="bottom">
+    <div id="music" hidden>
+      <div class="row"><span id="songName" class="grow clip"></span><button id="songPlay">Pause</button><button id="songPick">Change</button><button id="songStop">Stop</button></div>
+      <label class="row">Volume <input type="range" id="volume" class="grow" min="0" max="100" value="40"></label>
+    </div>
+    <input type="file" id="song" accept="audio/*" hidden>
     <div id="filters" hidden></div>
     <div class="controls">
       <button id="mic">Mute</button>
       <button id="cam">Camera off</button>
       <button id="flip">Flip</button>
       <button id="filterBtn">Filter</button>
+      <button id="musicBtn">Music</button>
+      <button id="screenBtn">Share screen</button>
       <button id="toChat">Chat</button>
       <button id="end" class="red">End</button>
     </div>
@@ -196,7 +216,7 @@
 'use strict';
 /*
  * No own server. In each room one person's browser (the "hub") passes messages to
- * the others. Video and files go directly between phones. The free public PeerJS
+ * the others. Video and music go directly between phones. The free public PeerJS
  * service only helps the phones find each other.
  */
 const $ = (id) => document.getElementById(id);
@@ -206,8 +226,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch { /* blocked */ } },
 };
 const MAX_ROOMS = 5;
-const MAX_FILE = 15 * 1024 * 1024;
-const CHUNK = 128 * 1024;
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥'];
 const FILTERS = { none: 'Normal', bw: 'B&W', sepia: 'Sepia', warm: 'Warm', cool: 'Cool', bright: 'Bright', vivid: 'Vivid', soft: 'Soft' };
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 const cleanCode = (s) => String(s).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
@@ -253,13 +272,14 @@ function cleanMessage(m) {
   if (m.deleted) return { ...base, deleted: true, token: str(m.token, 60), text: '' };
   const text = str(m.text, 2000);
   const img = typeof m.img === 'string' && m.img.length < 260000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img) ? m.img : '';
-  const f = m.file;
-  const file = f && Number.isInteger(f.size) && f.size > 0 && f.size <= MAX_FILE
-    ? { name: str(f.name, 120).replace(/[\\/\x00-\x1f]/g, '_') || 'file', size: f.size, mime: str(f.mime, 80) } : undefined;
-  if (!text && !img && !file) return null;
+  if (!text && !img) return null;
+  const reacts = Object.fromEntries(Object.entries(m.reacts || {})
+    .filter(([key, r]) => /^[a-z0-9-]{1,40}$/i.test(key) && r && (r.e === '' || REACTIONS.includes(r.e)))
+    .slice(0, 40)
+    .map(([key, r]) => [key, { e: r.e, name: str(r.name, 30), at: Number(r.at) || 0 }]));
   const q = m.reply;
   const reply = q && typeof q.id === 'string' ? { id: q.id.slice(0, 40), name: str(q.name, 30), text: str(q.text, 100) } : undefined;
-  return { ...base, text, img, file, reply };
+  return { ...base, text, img, reply, reacts };
 }
 function addToList(list, m) {
   if (list.some((x) => x.id === m.id)) return false;
@@ -274,7 +294,7 @@ function addToList(list, m) {
   }
   return true;
 }
-const preview = (m) => (m.deleted ? '🚫 Deleted message' : m.img ? `📷 ${m.text || 'Photo'}` : m.file ? `📎 ${m.file.name}` : m.text);
+const preview = (m) => (m.deleted ? '🚫 Deleted message' : m.img ? `📷 ${m.text || 'Photo'}` : m.text);
 
 /* ---------- hub: runs in one person's browser ---------- */
 function startHub(R) {
@@ -290,6 +310,7 @@ function startHub(R) {
     const info = (id, d, old) => ({
       id, uid: old?.uid || String(d.uid || '').slice(0, 40), name: String(d.name || old?.name || 'Friend').slice(0, 30),
       inCall: Boolean(d.inCall), mic: Boolean(d.mic), cam: Boolean(d.cam),
+      screen: Boolean(d.screen), music: String(d.music || '').slice(0, 60),
       filter: Object.hasOwn(FILTERS, d.filter) ? d.filter : 'none',
     });
     const remove = (id, conn) => {
@@ -323,6 +344,9 @@ function startHub(R) {
         else if (d.t === 'bye') remove(conn.peer, conn);
         else if (d.t === 'typing') sendAll({ t: 'typing', uid: known.info.uid, name: known.info.name });
         else if (d.t === 'delete') sendAll({ t: 'delete', id: String(d.id).slice(0, 40), token: String(d.token).slice(0, 60) });
+        else if (d.t === 'react' && (d.emoji === '' || REACTIONS.includes(d.emoji))) {
+          sendAll({ t: 'react', id: String(d.id).slice(0, 40), uid: known.info.uid, name: known.info.name, emoji: d.emoji, at: Date.now() });
+        }
         else if (d.t === 'chat') {
           const m = cleanMessage({ ...d.m, deleted: false, uid: known.info.uid, name: known.info.name, at: Date.now() });
           if (m) sendAll({ t: 'chat', m });
@@ -343,7 +367,7 @@ function createRoom(code) {
   const R = {
     code, hubId: `friendschat-v1-${code}`, me: null, hub: null, conn: null, ready: false, connecting: false,
     members: [], history: store.get(`fc-history-${code}`, []).map(cleanMessage).filter(Boolean), outbox: [],
-    keys: store.get(`fc-keys-${code}`, {}), files: new Map(), downloads: new Map(), typing: new Map(),
+    keys: store.get(`fc-keys-${code}`, {}), typing: new Map(),
     reply: null, draft: '', unread: 0, lastCallAt: 0, lastTyping: 0, lastInCall: new Map(), heard: 0,
   };
   rooms.set(code, R);
@@ -356,7 +380,6 @@ function startPeer(R) {
   const current = () => alive(R) && R.me === me;
   me.on('open', () => { if (current()) connectHub(R); });
   me.on('call', (media) => { if (current()) onIncomingCall(R, media); });
-  me.on('connection', (conn) => { if (current()) serveFile(R, conn); });
   me.on('disconnected', () => setTimeout(() => { if (current() && !me.destroyed && me.disconnected) me.reconnect(); }, 2000));
   me.on('error', (err) => {
     if (!current()) return;
@@ -403,8 +426,9 @@ function lost(R, conn) {
 function myInfo(R) {
   const here = call?.R === R && Boolean(call.stream);
   return {
-    uid, name: myName, inCall: here, mic: here && call.micOn, cam: here && call.camOn,
-    filter: here ? call.filter : 'none',
+    uid, name: myName, inCall: here, mic: here && call.micOn, cam: here && (call.camOn || Boolean(call.screen)),
+    filter: here && !call.screen ? call.filter : 'none', screen: here && Boolean(call.screen),
+    music: here && call.music && !call.music.audio.paused ? call.music.name : '',
   };
 }
 function toHub(R, data) {
@@ -422,11 +446,17 @@ function onData(R, d) {
     for (const m of R.history) {
       if (m.deleted && incoming.some((x) => x?.id === m.id && !x.deleted)) toHub(R, { t: 'delete', id: m.id, token: m.token });
     }
+    for (const m of R.history) {
+      const mine = m.reacts?.[uid];
+      const theirs = incoming.find((x) => x?.id === m.id);
+      if (mine && theirs && !theirs.deleted && !(theirs.reacts?.[uid]?.at >= mine.at)) toHub(R, { t: 'react', id: m.id, emoji: mine.e });
+    }
     setMembers(R, d.members);
     for (const m of R.outbox) toHub(R, { t: 'chat', m });
   } else if (d.t === 'members') setMembers(R, d.members);
   else if (d.t === 'chat') receive(R, d.m, true);
   else if (d.t === 'delete') applyDelete(R, d.id, d.token);
+  else if (d.t === 'react') applyReact(R, d);
   else if (d.t === 'typing' && d.uid !== uid) {
     R.typing.set(String(d.uid), { name: String(d.name).slice(0, 30), until: Date.now() + 3500 });
     render();
@@ -458,7 +488,14 @@ function receive(R, raw, live) {
   const existing = R.history.find((x) => x.id === m.id);
   if (existing) {
     if (m.deleted && !existing.deleted) applyDelete(R, m.id, m.token);
-    else render();
+    else {
+      // Pick up reactions added while this phone was away.
+      for (const [key, r] of Object.entries(m.reacts || {})) {
+        if (!existing.deleted && !(existing.reacts?.[key]?.at >= r.at)) (existing.reacts ||= {})[key] = r;
+      }
+      saveHistory(R);
+      render();
+    }
     return;
   }
   if (!addToList(R.history, m)) return;
@@ -490,6 +527,44 @@ async function sendChat(R, fields, id = randomCode()) {
   render();
   if (active === R.code) scrollDown();
 }
+function applyReact(R, d) {
+  const m = R.history.find((x) => x.id === d.id);
+  const key = String(d.uid);
+  if (!m || m.deleted || !/^[a-z0-9-]{1,40}$/i.test(key) || !(d.emoji === '' || REACTIONS.includes(d.emoji))) return;
+  (m.reacts ||= {})[key] = { e: d.emoji, name: String(d.name || 'Friend').slice(0, 30), at: Number(d.at) || Date.now() };
+  saveHistory(R);
+  render();
+}
+// Tapping your current emoji again removes it.
+function react(R, id, emoji) {
+  if (!R.ready) { toast('Still connecting. Try again in a moment.'); return; }
+  const now = R.history.find((x) => x.id === id)?.reacts?.[uid]?.e;
+  toHub(R, { t: 'react', id, emoji: now === emoji ? '' : emoji });
+}
+function startReply(R, m) {
+  R.reply = { id: m.id, name: m.name, text: preview(m).slice(0, 100) };
+  $('emoji').hidden = true;
+  render();
+  $('text').focus();
+}
+// Swipe a message to the right to reply to it.
+function swipeToReply(node, R, m) {
+  let start = null;
+  let moved = 0;
+  const reset = () => { start = null; node.style.transform = ''; };
+  node.addEventListener('pointerdown', (e) => { moved = 0; if (e.isPrimary && !m.deleted) start = { x: e.clientX, y: e.clientY }; });
+  node.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    if (dx < 10 || Math.abs(e.clientY - start.y) > dx) { node.style.transform = ''; moved = 0; return; }
+    if (!node.hasPointerCapture(e.pointerId)) node.setPointerCapture(e.pointerId);
+    moved = dx;
+    node.style.transform = `translateX(${Math.min(dx, 80)}px)`;
+  });
+  node.addEventListener('pointerup', () => { const go = start && moved > 55; reset(); if (go) startReply(R, m); });
+  node.addEventListener('pointercancel', reset);
+  return () => moved > 10;
+}
 // A quote must not keep the words of a message that was deleted.
 function scrubQuote(R, m) {
   if (m.reply && R.history.some((x) => x.id === m.reply.id && x.deleted)) m.reply.text = 'Deleted message';
@@ -501,10 +576,8 @@ async function applyDelete(R, id, token) {
   if ((await sha(token)) !== first.lock) return;
   const m = find();
   if (!m || m.deleted) return;
-  Object.assign(m, { deleted: true, token, text: '', img: '', file: undefined, reply: undefined });
+  Object.assign(m, { deleted: true, token, text: '', img: '', reply: undefined, reacts: undefined });
   for (const x of [...R.history, ...R.outbox]) scrubQuote(R, x);
-  R.files.delete(id);
-  dropDownload(R, id);
   if (R.reply?.id === id) R.reply = null;
   saveHistory(R);
   render();
@@ -514,109 +587,43 @@ function deleteMessage(R, m) {
   if (!token) return;
   R.outbox = R.outbox.filter((x) => x.id !== m.id);
   toHub(R, { t: 'delete', id: m.id, token });
-  R.files.delete(m.id);
   applyDelete(R, m.id, token);
   render();
 }
 
-/* ---------- files: sent straight from the sender's phone on request ---------- */
-function serveFile(R, conn) {
-  conn.on('data', async (d) => {
-    if (!d || d.t !== 'want' || !R.members.some((m) => m.id === conn.peer)) return;
-    const file = R.files.get(d.id);
-    const part = Number.isInteger(d.part) && d.part >= 0 ? d.part : 0;
-    if (!file) { conn.send({ t: 'none', id: d.id }); return; }
-    try {
-      const data = await file.slice(part * CHUNK, (part + 1) * CHUNK).arrayBuffer();
-      if (conn.open) conn.send({ t: 'part', id: d.id, part, data, last: (part + 1) * CHUNK >= file.size });
-    } catch {
-      conn.send({ t: 'none', id: d.id });
-    }
-  });
-}
-function dropDownload(R, id) {
-  const d = R.downloads.get(id);
-  if (!d) return;
-  R.downloads.delete(id);
-  clearTimeout(d.timer);
-  d.conn?.close();
-  if (d.url) URL.revokeObjectURL(d.url);
-}
-function downloadFile(R, m) {
-  const sender = R.members.find((x) => x.uid === m.uid && x.id !== R.me.id);
-  if (!sender || !R.ready) { toast(`${m.name} must have the app open to send this file.`); return; }
-  dropDownload(R, m.id);
-  const state = { parts: [], got: 0, url: '', percent: 0 };
-  R.downloads.set(m.id, state);
-  const current = () => R.downloads.get(m.id) === state && !state.url;
-  const failDownload = (why) => { if (current()) { dropDownload(R, m.id); toast(why); render(); } };
-  const watch = () => {
-    clearTimeout(state.timer);
-    state.timer = setTimeout(() => failDownload('The file stopped downloading. Try again.'), 20000);
-  };
-  const conn = R.me.connect(sender.id, { reliable: true });
-  if (!conn) return failDownload('Could not reach the sender.');
-  state.conn = conn;
-  watch();
-  conn.on('open', () => conn.send({ t: 'want', id: m.id, part: 0 }));
-  conn.on('data', (d) => {
-    if (!current() || !d || d.id !== m.id) return;
-    if (d.t === 'none') return failDownload('The sender no longer has this file. Ask them to send it again.');
-    if (d.t !== 'part' || d.part !== state.parts.length || !d.data) return;
-    state.got += d.data.byteLength;
-    if (state.got > m.file.size) return failDownload('The file was damaged.');
-    state.parts.push(d.data);
-    state.percent = Math.floor((state.got / m.file.size) * 100);
-    if (d.last) {
-      if (state.got !== m.file.size) return failDownload('The file was incomplete.');
-      // Anything that is not plain media is treated as a download, never opened as a page.
-      const safe = /^(video\/(mp4|webm)|audio\/(mpeg|mp4|webm|ogg|wav|aac))$/.test(m.file.mime);
-      clearTimeout(state.timer);
-      state.url = URL.createObjectURL(new Blob(state.parts, { type: safe ? m.file.mime : 'application/octet-stream' }));
-      state.parts = [];
-      conn.close();
-    } else {
-      watch();
-      conn.send({ t: 'want', id: m.id, part: state.parts.length });
-    }
-    return render();
-  });
-  return render();
-}
-async function sendPicked(R, file) {
-  if (/^image\/(jpeg|png|webp)$/.test(file.type)) {
-    try {
-      const bitmap = await createImageBitmap(file);
-      let size = 1000;
-      let img;
-      do {
-        const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-        const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bitmap.width * k)), height: Math.max(1, Math.round(bitmap.height * k)) });
-        const g = canvas.getContext('2d');
-        g.fillStyle = '#fff';
-        g.fillRect(0, 0, canvas.width, canvas.height);
-        g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        img = canvas.toDataURL('image/jpeg', 0.7);
-        size *= 0.75;
-      } while (img.length >= 200000);
-      await sendChat(R, { img });
-      return;
-    } catch { /* not a readable photo: send it as a file */ }
+/* ---------- photos ---------- */
+async function sendPhoto(R, file) {
+  let img;
+  try {
+    const bitmap = await createImageBitmap(file);
+    let size = 1000;
+    do {
+      const k = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bitmap.width * k)), height: Math.max(1, Math.round(bitmap.height * k)) });
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      img = canvas.toDataURL('image/jpeg', 0.7);
+      size *= 0.75;
+    } while (img.length >= 200000);
+  } catch {
+    toast('Could not open that photo.');
+    return;
   }
-  if (file.size > MAX_FILE) { toast('Files can be up to 15 MB.'); return; }
-  if (!file.size) { toast('That file is empty.'); return; }
-  const id = randomCode();
-  R.files.set(id, file);
-  await sendChat(R, { file: { name: file.name || 'file', size: file.size, mime: file.type || '' } }, id);
-  toast('Keep the app open so friends can download the file.');
+  await sendChat(R, { img });
 }
 
 /* ---------- ringtone ---------- */
 let audioCtx = null;
 function unlockSound() {
   try {
-    audioCtx ||= new AudioContext();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioCtx) {
+      audioCtx = new AudioContext();
+      // While a song plays, your voice passes through here too, so keep it running.
+      audioCtx.onstatechange = () => { if (call?.music && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); };
+    }
+    if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
   } catch { /* no sound on this device */ }
 }
 function beep() {
@@ -665,7 +672,7 @@ async function joinCall(R) {
   }
   if (!R.ready) { toast('Still connecting. Try again in a moment.'); return; }
   if (R.members.filter((m) => m.inCall).length >= 6) { toast('This call is full (6 people).'); return; }
-  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, filter: 'none', show: true, clean: false, swapped: false };
+  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, filter: 'none', show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false };
   call = c;
   const audio = { echoCancellation: true, noiseSuppression: true };
   let stream = null;
@@ -686,7 +693,7 @@ async function joinCall(R) {
   if (!stream) { call = null; render(); return; }
   c.stream = stream;
   $('filters').hidden = true;
-  toHub(R, { t: 'status', ...myInfo(R) });
+  shareStatus(c);
   render();
 }
 function dropCall(id) {
@@ -708,7 +715,7 @@ function onIncomingCall(R, media) {
   if (!call?.stream || call.R !== R) { media.close(); return; }
   dropCall(media.peer);
   bindCall(media);
-  media.answer(call.stream);
+  media.answer(call.stream, betterSound);
 }
 // Connects to everyone in the call. Of any two people, only one dials.
 function syncCalls() {
@@ -726,7 +733,7 @@ function syncCalls() {
   if (!R.ready || !R.members.some((m) => m.id === R.me.id && m.inCall)) return;
   for (const m of R.members) {
     if (!m.inCall || m.id === R.me.id || call.calls.has(m.id) || !(R.me.id < m.id)) continue;
-    const media = R.me.call(m.id, call.stream);
+    const media = R.me.call(m.id, call.stream, betterSound);
     if (media) bindCall(media);
   }
 }
@@ -734,6 +741,8 @@ function endCall() {
   if (!call) return;
   const c = call;
   for (const id of [...c.calls.keys()]) dropCall(id);
+  stopScreen(c);
+  stopMusic(c);
   call = null;
   c.stream?.getTracks().forEach((t) => t.stop());
   if (alive(c.R)) toHub(c.R, { t: 'status', ...myInfo(c.R) });
@@ -742,15 +751,28 @@ function endCall() {
 function changeCall(patch) {
   if (!call?.stream) return;
   Object.assign(call, patch);
-  call.stream.getAudioTracks().forEach((t) => { t.enabled = call.micOn; });
-  call.stream.getVideoTracks().forEach((t) => { t.enabled = call.camOn || call.noCamera; });
-  toHub(call.R, { t: 'status', ...myInfo(call.R) });
+  // Mute switches off the microphone only: a playing song carries on.
+  (call.music?.mic || call.stream.getAudioTracks()[0]).enabled = call.micOn;
+  if (!call.screen) call.stream.getVideoTracks().forEach((t) => { t.enabled = call.camOn || call.noCamera; });
+  shareStatus(call);
   render();
+}
+// Replaces the microphone or camera that friends receive, without redialling.
+function swapTrack(c, old, next) {
+  c.stream.removeTrack(old);
+  c.stream.addTrack(next);
+  for (const entry of c.calls.values()) {
+    const sender = entry.media.peerConnection?.getSenders().find((s) => s.track === old || s.track?.kind === next.kind);
+    sender?.replaceTrack(next).catch(() => {});
+  }
+}
+function shareStatus(c) {
+  if (alive(c.R)) toHub(c.R, { t: 'status', ...myInfo(c.R) });
 }
 async function flipCamera() {
   const c = call;
-  if (!c?.stream || c.noCamera || c.flipping) return;
-  c.flipping = true;
+  if (!c?.stream || c.noCamera || c.screen || c.busy) return;
+  c.busy = true;
   const old = c.stream.getVideoTracks()[0];
   const facing = c.facing === 'user' ? 'environment' : 'user';
   old.stop(); // phones open one camera at a time
@@ -762,16 +784,112 @@ async function flipCamera() {
     track = blankVideo();
     toast('Could not switch camera.');
   }
-  c.flipping = false;
+  c.busy = false;
   if (call !== c) { track.stop(); return; }
   track.enabled = c.camOn;
-  c.stream.removeTrack(old);
-  c.stream.addTrack(track);
-  for (const entry of c.calls.values()) {
-    const sender = entry.media.peerConnection?.getSenders().find((s) => s.track?.kind === 'video' || s.track === old);
-    await sender?.replaceTrack(track);
-  }
+  swapTrack(c, old, track);
   render();
+}
+
+/* ---------- screen sharing (computers only: phone browsers do not allow it) ---------- */
+const canShareScreen = Boolean(navigator.mediaDevices?.getDisplayMedia) && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+async function toggleScreen() {
+  const c = call;
+  if (!c?.stream || c.busy) return;
+  if (c.screen) {
+    stopScreen(c);
+    shareStatus(c);
+    render();
+    return;
+  }
+  c.busy = true;
+  let track;
+  try {
+    track = (await navigator.mediaDevices.getDisplayMedia({ video: true })).getVideoTracks()[0];
+  } catch (err) {
+    if (err.name !== 'NotAllowedError') toast('Could not share the screen.');
+  }
+  c.busy = false;
+  if (!track) return;
+  if (call !== c) { track.stop(); return; }
+  const camera = c.stream.getVideoTracks()[0];
+  camera.enabled = false;
+  c.screen = { track, camera };
+  swapTrack(c, camera, track);
+  // The browser has its own "Stop sharing" button.
+  track.onended = () => {
+    if (call !== c || c.screen?.track !== track) return;
+    stopScreen(c);
+    shareStatus(c);
+    render();
+  };
+  shareStatus(c);
+  render();
+}
+function stopScreen(c) {
+  const s = c.screen;
+  if (!s) return;
+  c.screen = null;
+  s.camera.enabled = c.camOn || c.noCamera;
+  swapTrack(c, s.track, s.camera);
+  s.track.stop();
+}
+
+/* ---------- music: a song from this phone, mixed with your voice ---------- */
+// Ask for clearer sound so music does not sound like a phone line.
+const betterSound = { sdpTransform: (sdp) => sdp.replace('useinbandfec=1', 'useinbandfec=1;maxaveragebitrate=96000') };
+async function startMusic(file) {
+  const c = call;
+  if (!c?.stream) return;
+  unlockSound();
+  const cannot = () => toast('This song cannot be played. Try an MP3 file.');
+  if (!audioCtx) { cannot(); return; }
+  await audioCtx.resume().catch(() => {});
+  if (call !== c) return;
+  if (audioCtx.state !== 'running') { toast('Tap Music again to start the song.'); return; }
+  stopMusic(c);
+  const url = URL.createObjectURL(file);
+  const audio = new Audio(url);
+  const mic = c.stream.getAudioTracks()[0];
+  const out = audioCtx.createMediaStreamDestination();
+  const voice = audioCtx.createMediaStreamSource(new MediaStream([mic]));
+  const song = audioCtx.createMediaElementSource(audio);
+  const volume = audioCtx.createGain();
+  volume.gain.value = $('volume').value / 100;
+  voice.connect(out);                   // your voice: to friends only
+  song.connect(volume);
+  volume.connect(out);                  // the song: to friends
+  volume.connect(audioCtx.destination); // and to your own speaker
+  const name = file.name.replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 60) || 'Song';
+  const m = { audio, url, name, mic, track: out.stream.getAudioTracks()[0], volume, nodes: [voice, song, volume] };
+  c.music = m;
+  c.musicOpen = true;
+  $('filters').hidden = true;
+  swapTrack(c, mic, m.track);
+  const current = () => call === c && c.music === m;
+  const changed = () => { if (current()) { shareStatus(c); render(); } };
+  const finish = () => { stopMusic(c); shareStatus(c); render(); };
+  audio.onplay = audio.onpause = changed;
+  audio.onended = () => { if (current()) finish(); };
+  try {
+    await audio.play();
+    changed();
+  } catch {
+    if (current()) { finish(); cannot(); }
+  }
+}
+function stopMusic(c) {
+  const m = c.music;
+  if (!m) return;
+  c.music = null;
+  c.musicOpen = false;
+  m.audio.pause();
+  m.audio.removeAttribute('src');
+  m.audio.load();
+  URL.revokeObjectURL(m.url);
+  m.nodes.forEach((n) => n.disconnect());
+  swapTrack(c, m.track, m.mic);
+  m.track.stop();
 }
 
 /* ---------- rooms on screen ---------- */
@@ -803,7 +921,6 @@ function leaveRoom(R, keepSaved) {
   toHub(R, { t: 'bye' });
   rooms.delete(R.code);
   clearTimeout(R.retryTimer);
-  for (const id of [...R.downloads.keys()]) dropDownload(R, id);
   if (!keepSaved) {
     saveRooms();
     store.del(`fc-history-${R.code}`);
@@ -864,6 +981,14 @@ function messageNode(R, m) {
     const original = R.history.find((x) => x.id === m.reply.id);
     const quote = el('div', 'quote');
     quote.append(el('b', '', m.reply.name), el('span', '', original?.deleted ? 'Deleted message' : m.reply.text));
+    quote.onclick = (e) => {
+      e.stopPropagation();
+      const target = drawn.get(m.reply.id)?.node;
+      if (!target?.isConnected) { toast('That message is no longer here.'); return; }
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      target.classList.add('flash');
+      setTimeout(() => target.classList.remove('flash'), 1500);
+    };
     node.append(quote);
   }
   if (m.deleted) node.append(el('em', '', '🚫 This message was deleted'));
@@ -875,45 +1000,34 @@ function messageNode(R, m) {
     img.src = m.img;
     node.append(img);
   }
-  if (m.file) {
-    const box = el('div', 'file');
-    const size = m.file.size >= 1048576 ? `${(m.file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(m.file.size / 1024))} KB`;
-    box.append(el('span', '', `📎 ${m.file.name} · ${size}`));
-    const d = R.downloads.get(m.id);
-    if (d?.url) {
-      if (/^(video|audio)\/(mp4|webm|mpeg|ogg|wav|aac)$/.test(m.file.mime)) {
-        const player = el(m.file.mime.startsWith('video') ? 'video' : 'audio');
-        Object.assign(player, { src: d.url, controls: true, playsInline: true });
-        box.append(player);
-      }
-      const save = el('a', '', 'Save file');
-      save.href = d.url;
-      save.download = m.file.name;
-      box.append(save);
-    } else if (d) box.append(el('span', 'muted', `Downloading ${d.percent}%…`));
-    else if (!mine) {
-      const get = el('button', '', 'Download');
-      get.onclick = () => downloadFile(R, m);
-      box.append(get);
-    } else box.append(el('span', 'muted', R.files.has(m.id) ? 'Shared from this phone' : 'To share it again, send the file again'));
-    node.append(box);
-  }
   if (m.text) node.append(el('p', '', m.text));
   const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   node.append(el('time', '', m.waiting ? 'Sending…' : when));
-  node.onclick = (e) => { if (!e.target.closest('a, button, video, audio')) openSheet(R, m); };
+  const groups = new Map(); // emoji -> who reacted
+  for (const [key, r] of Object.entries(m.reacts || {})) if (r.e) groups.set(r.e, [...(groups.get(r.e) || []), { key, name: r.name }]);
+  if (groups.size) {
+    const bar = el('div', 'reacts');
+    for (const [emoji, who] of groups) {
+      const chip = el('button', who.some((w) => w.key === uid) ? 'on' : '', who.length > 1 ? `${emoji} ${who.length}` : emoji);
+      chip.title = who.map((w) => (w.key === uid ? 'You' : w.name)).join(', ');
+      chip.onclick = () => react(R, m.id, emoji);
+      bar.append(chip);
+    }
+    node.append(bar);
+  }
+  const swiped = swipeToReply(node, R, m);
+  node.onclick = (e) => { if (!swiped() && !e.target.closest('button')) openSheet(R, m); };
   return node;
 }
 const isNearBottom = () => { const b = $('messages'); return b.scrollHeight - b.scrollTop - b.clientHeight < 120; };
-// Only changed messages are replaced, so a playing video is not interrupted.
+// Only changed messages are replaced.
 function renderMessages(R) {
   const box = $('messages');
   const near = isNearBottom();
   const list = [...R.history, ...R.outbox.filter((m) => !R.history.some((x) => x.id === m.id)).map((m) => ({ ...m, waiting: true }))];
   const nodes = list.map((m) => {
-    const d = R.downloads.get(m.id);
     const quoted = m.reply && R.history.find((x) => x.id === m.reply.id);
-    const key = [m.waiting, m.deleted, Boolean(m.img), m.text, d ? d.url || d.percent : '', quoted?.deleted, R.files.has(m.id)].join('|');
+    const key = [m.waiting, m.deleted, Boolean(m.img), m.text, quoted?.deleted, JSON.stringify(m.reacts)].join('|');
     let item = drawn.get(m.id);
     if (!item || item.key !== key) drawn.set(m.id, (item = { key, node: messageNode(R, m) }));
     return item.node;
@@ -948,7 +1062,7 @@ function renderRoom() {
   renderMessages(R);
 }
 const tiles = new Map();
-function drawTile(id, stream, label, camOn, mirror, filter) {
+function drawTile(id, stream, label, camOn, mirror, filter, screen) {
   let t = tiles.get(id);
   if (!t) {
     t = el('div', 'tile');
@@ -972,7 +1086,7 @@ function drawTile(id, stream, label, camOn, mirror, filter) {
     if (stream) video.play().catch(() => document.addEventListener('click', () => video.play(), { once: true }));
   }
   t.lastChild.textContent = label;
-  t.className = `tile f-${Object.hasOwn(FILTERS, filter) ? filter : 'none'}${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}`;
+  t.className = `tile f-${Object.hasOwn(FILTERS, filter) ? filter : 'none'}${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
 }
 function renderCall() {
   const c = call?.stream ? call : null;
@@ -983,12 +1097,12 @@ function renderCall() {
     tiles.clear();
     return;
   }
-  drawTile('me', c.stream, c.micOn ? 'You' : 'You 🔇', c.camOn, c.facing === 'user' && !c.noCamera, c.filter);
+  drawTile('me', c.stream, c.micOn ? 'You' : 'You 🔇', c.camOn || Boolean(c.screen), !c.screen && c.facing === 'user' && !c.noCamera, c.screen ? 'none' : c.filter, Boolean(c.screen));
   const shown = ['me'];
   for (const [id, entry] of c.calls) {
     const m = c.R.members.find((x) => x.id === id);
     const label = `${m?.name || 'Friend'}${m && !m.mic ? ' 🔇' : ''}${entry.stream ? '' : ' (connecting…)'}`;
-    drawTile(id, entry.stream, label, m ? m.cam : true, false, m?.filter);
+    drawTile(id, entry.stream, label, m ? m.cam : true, false, m?.filter, m?.screen);
     shown.push(id);
   }
   for (const [id, t] of tiles) if (!shown.includes(id)) { t.remove(); tiles.delete(id); }
@@ -1001,12 +1115,24 @@ function renderCall() {
     tiles.get(shown[1]).classList.add(c.swapped ? 'small' : 'big');
     tiles.get('me').classList.add(c.swapped ? 'big' : 'small');
   }
-  $('callStatus').textContent = shown.length > 1 ? `${shown.length} people in call` : 'Waiting for friends to join the call…';
+  const songs = c.R.members.filter((m) => m.inCall && m.music && m.id !== c.R.me.id).map((m) => `🎵 ${m.name}: ${m.music}`);
+  if (c.music && !c.music.audio.paused) songs.unshift(`🎵 You: ${c.music.name}`);
+  const count = shown.length > 1 ? `${shown.length} people in call` : 'Waiting for friends to join the call…';
+  $('callStatus').textContent = songs.length ? songs.join(' · ') : count;
   $('mic').textContent = c.micOn ? 'Mute' : 'Unmute';
   $('mic').classList.toggle('on', !c.micOn);
   $('cam').textContent = c.camOn ? 'Camera off' : 'Camera on';
   $('cam').classList.toggle('on', !c.camOn);
-  $('cam').disabled = $('flip').disabled = c.noCamera;
+  $('cam').disabled = $('flip').disabled = c.noCamera || Boolean(c.screen);
+  $('musicBtn').classList.toggle('on', Boolean(c.music));
+  $('music').hidden = !(c.music && c.musicOpen);
+  if (c.music) {
+    $('songName').textContent = c.music.name;
+    $('songPlay').textContent = c.music.audio.paused ? 'Play' : 'Pause';
+  }
+  $('screenBtn').hidden = !canShareScreen;
+  $('screenBtn').textContent = c.screen ? 'Stop sharing' : 'Share screen';
+  $('screenBtn').classList.toggle('on', Boolean(c.screen));
   $('filterBtn').classList.toggle('on', c.filter !== 'none');
   for (const b of $('filters').children) b.classList.toggle('on', b.dataset.filter === c.filter);
 }
@@ -1034,9 +1160,23 @@ function openSheet(R, m) {
     b.onclick = () => { close(); if (alive(R)) run(); };
     return b;
   };
+  let faces = null;
+  const who = [];
+  const saved = R.history.find((x) => x.id === m.id);
+  if (saved) {
+    faces = el('div', 'faces');
+    for (const emoji of REACTIONS) {
+      const b = button(emoji, saved.reacts?.[uid]?.e === emoji ? 'on' : '', () => react(R, m.id, emoji));
+      b.setAttribute('aria-label', `React ${emoji}`);
+      faces.append(b);
+    }
+    for (const [key, r] of Object.entries(saved.reacts || {})) if (r.e) who.push(`${r.e} ${key === uid ? 'You' : r.name}`);
+  }
   $('sheet').firstElementChild.replaceChildren(...[
+    faces,
+    who.length && el('span', 'muted', who.join('   ')),
     el('span', 'clip muted', preview(m)),
-    button('↩ Reply', '', () => { R.reply = { id: m.id, name: m.name, text: preview(m).slice(0, 100) }; render(); $('text').focus(); }),
+    button('↩ Reply', '', () => startReply(R, m)),
     m.text && button('Copy text', '', async () => {
       try { await navigator.clipboard.writeText(m.text); toast('Copied'); } catch { prompt('Copy this:', m.text); }
     }),
@@ -1119,12 +1259,12 @@ for (const face of '😀 😁 😂 🤣 😊 😍 😘 😎 🤩 🤔 🙄 😴 
 }
 $('emojiBtn').onclick = () => { $('emoji').hidden = !$('emoji').hidden; };
 let pickedFor = null;
-$('attachBtn').onclick = () => { pickedFor = rooms.get(active); $('file').click(); };
-$('file').onchange = () => {
-  const file = $('file').files[0];
-  $('file').value = '';
+$('photoBtn').onclick = () => { pickedFor = rooms.get(active); $('photo').click(); };
+$('photo').onchange = () => {
+  const file = $('photo').files[0];
+  $('photo').value = '';
   const R = pickedFor || rooms.get(active);
-  if (file && R && alive(R)) sendPicked(R, file);
+  if (file && R && alive(R)) sendPhoto(R, file);
 };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 $('videoBtn').onclick = () => joinCall(rooms.get(active));
@@ -1143,7 +1283,37 @@ $('end').onclick = endCall;
 $('flip').onclick = flipCamera;
 $('mic').onclick = () => changeCall({ micOn: !call.micOn });
 $('cam').onclick = () => changeCall({ camOn: !call.camOn });
-$('filterBtn').onclick = () => { $('filters').hidden = !$('filters').hidden; };
+$('filterBtn').onclick = () => {
+  $('filters').hidden = !$('filters').hidden;
+  if (call) call.musicOpen = false;
+  render();
+};
+$('musicBtn').onclick = () => {
+  if (!call?.music) { $('song').click(); return; }
+  call.musicOpen = !call.musicOpen;
+  $('filters').hidden = true;
+  render();
+};
+$('songPick').onclick = () => $('song').click();
+$('song').onchange = () => {
+  const file = $('song').files[0];
+  $('song').value = '';
+  if (file) startMusic(file);
+};
+$('songPlay').onclick = () => {
+  const audio = call?.music?.audio;
+  if (!audio) return;
+  if (audio.paused) audio.play().catch(() => toast('Could not play the song.'));
+  else audio.pause();
+};
+$('songStop').onclick = () => {
+  if (!call) return;
+  stopMusic(call);
+  shareStatus(call);
+  render();
+};
+$('volume').oninput = () => { if (call?.music) call.music.volume.gain.value = $('volume').value / 100; };
+$('screenBtn').onclick = toggleScreen;
 for (const [id, label] of Object.entries(FILTERS)) {
   const b = el('button', '', label);
   b.dataset.filter = id;
