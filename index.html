@@ -12,7 +12,7 @@
 <style>
   /* home is light violet (design E), chat is night (design B), call is design F */
   :root { --bg:#f3f1ff; --panel:#fff; --text:#1d1a3d; --muted:#5d5a7a; --accent:#4338ca; }
-  #room, #sheet, #ring { --bg:#17171d; --panel:#1e1e26; --text:#f4f4f6; --muted:#b4b4c2; --accent:#ffb224; --line:#2c2c35; --edge:#3a3a45; --onaccent:#17120a; font-family:'Space Grotesk', system-ui, sans-serif; color:var(--text); color-scheme:dark; }
+  #room, #sheet, #menu, #ring, #viewer, #stylePage { --bg:#17171d; --panel:#1e1e26; --text:#f4f4f6; --muted:#b4b4c2; --accent:#ffb224; --line:#2c2c35; --edge:#3a3a45; --onaccent:#17120a; font-family:'Space Grotesk', system-ui, sans-serif; color:var(--text); color-scheme:dark; }
   * { box-sizing:border-box; margin:0; padding:0; }
   [hidden] { display:none !important; }
   html, body { height:100%; }
@@ -29,15 +29,20 @@
   .muted { color:var(--muted); font-size:14px; }
   .clip { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row { display:flex; gap:8px; align-items:center; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .screen { height:100vh; height:100dvh; max-width:760px; margin:0 auto; display:flex; flex-direction:column; }
 
   /* home */
-  .hero { background:#4338ca; color:#fff; padding:calc(24px + env(safe-area-inset-top)) 20px 20px; border-radius:0 0 32px 32px; }
+  .hero { display:flex; align-items:center; gap:12px; background:#4338ca; color:#fff; padding:calc(24px + env(safe-area-inset-top)) 20px 20px; border-radius:0 0 32px 32px; }
   .hero h1 { font-size:30px; font-weight:800; line-height:1.2; }
   .hero label { display:flex; align-items:center; gap:6px; margin-top:4px; }
   .hero input { flex:1; height:40px; border:0; border-bottom:2px solid rgb(255 255 255 / .35); border-radius:0; background:none; color:#fff; font-weight:800; }
   .hero input:focus { outline:0; border-bottom-color:#ffc23d; }
   .hero input::placeholder { color:#d9d4ff; font-weight:400; }
+  #me { flex:none; display:flex; flex-direction:column; align-items:center; gap:2px; padding:0; background:none; color:#fff; font-size:12px; }
+  #me .face { width:56px; height:56px; font-size:22px; border:3px solid #fff; }
+  .face { flex:none; display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:#ffc23d; color:#17120a; font-weight:700; overflow:hidden; }
+  .face img { width:100%; height:100%; object-fit:cover; }
   #homeBody { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
   #homeBody > * { flex:none; }
   #homeBody h2 { font-size:16px; font-weight:800; }
@@ -56,32 +61,55 @@
 
   /* chat */
   #room { background:#101014; }
-  .top { display:flex; flex-direction:column; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; border-bottom:1px solid var(--line); }
-  .top h1 { font-size:22px; font-weight:700; line-height:1.25; }
+  .top { padding:calc(14px + env(safe-area-inset-top)) 16px 12px; border-bottom:1px solid var(--line); }
+  .top .row { gap:10px; }
+  .top h1 { font-size:20px; font-weight:700; line-height:1.25; }
   #status { color:var(--muted); font-size:13px; }
+  #status.typing { color:#86efac; }
   .square { flex:none; width:44px; height:44px; padding:0; border:1px solid var(--edge); border-radius:12px; background:none; display:flex; align-items:center; justify-content:center; }
-  #videoBtn { flex:1; height:48px; border-radius:12px; background:var(--accent); color:var(--onaccent); font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; }
-  #invite { height:48px; padding:0 20px; border:1px solid var(--edge); border-radius:12px; background:none; }
+  #videoBtn { flex:none; width:48px; height:48px; padding:0; border-radius:12px; background:var(--accent); color:var(--onaccent); display:flex; align-items:center; justify-content:center; }
   #banner { display:flex; gap:8px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
-  #messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
-  .msg { align-self:flex-start; max-width:82%; flex:none; display:flex; flex-direction:column; align-items:flex-start; gap:4px; cursor:pointer; touch-action:pan-y; }
-  .msg.mine { align-self:flex-end; align-items:flex-end; }
-  .meta { font-size:13px; color:var(--muted); }
-  .meta b { font-weight:500; }
-  .bubble { max-width:100%; background:var(--panel); padding:11px 14px; border-radius:14px; display:flex; flex-direction:column; gap:6px; }
-  .mine .bubble { background:var(--accent); color:var(--onaccent); }
-  .bubble p { white-space:pre-wrap; overflow-wrap:anywhere; }
+  #messages { flex:1; min-height:0; overflow-y:auto; padding:16px 12px; display:flex; flex-direction:column; gap:12px; }
+  .wall-dots { background:radial-gradient(#3a3a45 1.5px, transparent 1.6px) 0 0 / 22px 22px, #101014; }
+  .wall-lines { background:repeating-linear-gradient(45deg, #101014 0 14px, #191920 14px 28px); }
+  .day, .callLine { align-self:center; flex:none; background:#1e1e26; border-radius:12px; font-size:12px; color:var(--muted); padding:4px 14px; }
+  .callLine { display:flex; align-items:center; gap:10px; border:1px solid var(--edge); background:#101014; color:var(--text); font-size:14px; padding:9px 14px; }
+  .callLine svg { color:#86efac; }
+  .callLine.missed svg { color:#ff8a8a; }
+  .msg { align-self:flex-start; max-width:88%; flex:none; display:flex; align-items:flex-end; gap:8px; cursor:pointer; touch-action:pan-y; }
+  .msg.mine { align-self:flex-end; max-width:82%; }
+  .msg > .face { padding:0; font-size:15px; margin-bottom:20px; }
+  .col { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+  .mine .col { align-items:flex-end; }
+  .msg:not(.first) { margin-top:-8px; }
+  .msg:not(.first) .who, .msg.mine .who, .msg:not(.last) .meta { display:none; }
+  .msg:not(.last) > .face { visibility:hidden; }
+  .msg:not(.last) > .face { margin-bottom:0; }
+  .who { font-size:13px; font-weight:500; }
+  .meta { font-size:12px; color:var(--muted); }
+  .bubble { max-width:100%; background:var(--panel); padding:10px 13px; border-radius:14px; display:flex; flex-direction:column; gap:6px; }
+  .mine .bubble { background:var(--mine-bg, var(--accent)); color:var(--mine-text, var(--onaccent)); }
+  .bubble p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--msg-size, 16px); }
   .bubble img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
   .bubble em { opacity:.75; }
-  .quote { background:#2c2c35; border-radius:8px; padding:5px 10px; font-size:13px; overflow-wrap:anywhere; cursor:pointer; }
+  .quote { background:#2c2c35; border-radius:8px; padding:5px 10px; font-size:calc(var(--msg-size, 16px) - 3px); overflow-wrap:anywhere; cursor:pointer; }
   .quote b { display:block; color:var(--accent); }
-  .mine .quote { background:#ffd480; }
-  .mine .quote b { color:var(--onaccent); }
+  .mine .quote { background:var(--mine-quote, #ffd480); }
+  .mine .quote b { color:var(--mine-text, var(--onaccent)); }
   .msg.flash .bubble { outline:3px solid #fff; }
   .reacts { display:flex; flex-wrap:wrap; gap:6px; }
   .reacts button { min-height:36px; padding:0 12px; background:var(--panel); border:1px solid var(--edge); border-radius:12px; font-size:15px; }
   .reacts button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-  .empty { margin:auto; text-align:center; max-width:280px; }
+  .typers { align-self:flex-start; flex:none; display:flex; align-items:center; gap:8px; }
+  .dots { display:flex; gap:6px; padding:15px; border-radius:14px; background:var(--panel); }
+  .dots i { width:8px; height:8px; border-radius:50%; background:var(--text); animation:blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay:.2s; }
+  .dots i:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%,60%,100% { opacity:.3; } 30% { opacity:1; } }
+  .jumper { position:relative; height:0; z-index:2; }
+  #jump { position:absolute; right:14px; bottom:12px; min-width:48px; height:48px; padding:0 13px; display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--accent); border-radius:24px; background:var(--panel); box-shadow:0 4px 14px rgb(0 0 0 / .5); }
+  .empty { margin:auto; text-align:center; max-width:280px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .empty button { background:var(--accent); color:var(--onaccent); font-weight:700; }
   #replyBar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border-top:1px solid var(--line); font-size:14px; }
   #replyBar div { border-left:3px solid var(--accent); padding-left:8px; }
   #replyBar button { background:none; }
@@ -92,11 +120,57 @@
   .composer input[type=text] { flex:1; height:48px; border:1px solid var(--edge); border-radius:12px; background:var(--bg); padding:0 14px; }
   .composer #send { width:48px; border-radius:12px; background:var(--accent); color:var(--onaccent); }
 
+  /* full pages over the app: photo viewer (H), chat style (I), profile (J) */
+  .page { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; overflow-y:auto; background:var(--bg); color:var(--text); }
+  .page > * { width:100%; max-width:760px; margin-left:auto; margin-right:auto; flex:none; }
+  .pageHead { display:flex; align-items:center; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  .pageHead h2 { font-size:22px; }
+  #viewer { --bg:#000; background:#000; overflow:hidden; }
+  #stage { flex:1; min-height:0; position:relative; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; }
+  #viewImg { max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; }
+  #viewHint { text-align:center; color:var(--muted); font-size:13px; padding:8px; }
+  .viewFoot { display:flex; gap:8px; padding:6px 12px calc(18px + env(safe-area-inset-bottom)); }
+  .viewFoot button { height:54px; padding:0 8px; white-space:nowrap; font-size:15px; display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--edge); border-radius:14px; background:none; }
+  .viewFoot #viewSave { flex:1.5; border:0; background:var(--accent); color:var(--onaccent); font-weight:700; }
+  .viewFoot #viewReply { flex:1; }
+  .viewFoot #viewMore { flex:none; width:48px; padding:0; }
+  #stylePage { --bg:#101014; }
+  #preview { width:calc(100% - 32px); max-width:728px; display:flex; flex-direction:column; gap:10px; padding:18px 14px; border:1px solid var(--line); border-radius:18px; }
+  #preview .bubble { align-self:flex-start; }
+  #preview .bubble.yours { align-self:flex-end; background:var(--mine-bg, var(--accent)); color:var(--mine-text, var(--onaccent)); }
+  .choices { display:flex; flex-direction:column; gap:22px; padding:22px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .choices h3 { font-size:16px; margin-bottom:10px; }
+  .choices .row { gap:10px; }
+  #colourPick button { width:52px; height:52px; padding:0; border:4px solid transparent; border-radius:50%; font-size:22px; font-weight:700; }
+  #colourPick button[aria-pressed=true] { border-color:#fff; }
+  #wallPick button, #sizePick button { flex:1; border:1px solid var(--edge); border-radius:14px; background-color:#101014; }
+  #wallPick button { height:76px; }
+  #sizePick button { height:52px; }
+  #wallPick button[aria-pressed=true], #sizePick button[aria-pressed=true] { border:3px solid #fff; }
+  #styleSave { min-height:52px; background:var(--accent); color:var(--onaccent); font-weight:700; }
+  #profilePage { --bg:#f3f1ff; }
+  #profilePage .banner { display:flex; flex-direction:column; align-items:center; gap:12px; padding:calc(16px + env(safe-area-inset-top)) 20px 22px; background:#4338ca; color:#fff; border-radius:0 0 32px 32px; }
+  #profilePage .banner .row { align-self:stretch; gap:12px; }
+  #profileBack { width:44px; height:44px; padding:0; border-radius:50%; background:#5b50d6; color:#fff; display:flex; align-items:center; justify-content:center; }
+  .bigFace { position:relative; }
+  .bigFace .face { width:128px; height:128px; border:4px solid #fff; font-size:52px; }
+  #photoAdd { position:absolute; right:-6px; bottom:-2px; width:48px; height:48px; padding:0; border:3px solid #fff; border-radius:50%; background:#1d1a3d; color:#fff; display:flex; align-items:center; justify-content:center; }
+  #photoRemove { background:none; color:#fff; text-decoration:underline; padding:4px; }
+  .cards { display:flex; flex-direction:column; gap:14px; padding:18px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .cards .card { display:flex; flex-direction:column; gap:8px; padding:16px; border-radius:22px; background:#fff; font-weight:800; }
+  .cards input:not([type=file]) { height:48px; border:0; border-radius:16px; background:#f3f1ff; padding:0 16px; font-weight:400; }
+  #avatarPick { display:flex; justify-content:space-between; }
+  #avatarPick button { width:50px; height:50px; padding:0; border:4px solid transparent; border-radius:50%; font-weight:800; }
+  #avatarPick button[aria-pressed=true] { border-color:#1d1a3d; }
+  #profileSave { min-height:54px; border-radius:27px; background:#4338ca; color:#fff; font-weight:800; }
+
   /* message menu and ringing */
   .overlay { position:fixed; inset:0; z-index:30; background:rgb(5 5 10 / .65); display:flex; justify-content:center; }
-  #sheet { align-items:flex-end; }
-  #sheet > div { width:min(500px,100%); background:var(--panel); border-radius:20px 20px 0 0; padding:14px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  #sheet button { background:#2c2c35; min-height:44px; }
+  #sheet, #menu { align-items:flex-end; }
+  #sheet > div, #menu > div { width:min(500px,100%); background:var(--panel); border-radius:20px 20px 0 0; padding:14px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
+  #sheet button, #menu button { background:#2c2c35; min-height:48px; }
+  #sheet .card { display:flex; flex-direction:column; align-items:center; gap:8px; padding:6px; text-align:center; }
+  #sheet .card .face { width:112px; height:112px; font-size:46px; }
   #sheet button.red { background:#c81e1e; }
   #sheet .faces { display:flex; gap:4px; }
   #sheet .faces button { flex:1; min-width:0; padding:6px 0; font-size:24px; }
@@ -110,47 +184,74 @@
 
   /* call */
   #call { position:fixed; inset:0; z-index:10; background:#14122b; color:#fff; display:flex; flex-direction:column; }
-  #callStatus { padding:calc(10px + env(safe-area-inset-top)) 14px 10px; text-align:center; font-size:14px; }
+  #callTop { display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; }
+  #callRoom { font-size:18px; font-weight:800; }
+  #callStatus { font-size:14px; }
+  #timer { flex:none; display:flex; align-items:center; gap:7px; padding:6px 13px; border-radius:18px; background:#322e5e; font-weight:800; font-variant-numeric:tabular-nums; }
+  #timer::before { content:''; width:10px; height:10px; border-radius:50%; background:#ff6b6b; }
   #tiles { flex:1; min-height:0; display:grid; gap:6px; padding:0 6px; grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); }
   #tiles.many { grid-template-columns:1fr 1fr; }
+  #tiles.three { grid-template-rows:minmax(0,1.5fr) minmax(0,1fr); }
+  #tiles.three .tile.wide { order:-1; grid-column:1 / -1; }
+  #tiles.three .tile.me { order:1; }
   .tile { position:relative; background:#28254a; border-radius:20px; overflow:hidden; min-height:0; }
   .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .tile.mirror video { transform:scaleX(-1); }
-  .tile span { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
+  .tile span.label { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
+  .tile .face { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(96px,45%); height:auto; aspect-ratio:1; font-size:32px; }
+  .tile.off .face { display:flex; }
   .tile.off video { opacity:0; }
   .tile.shared video { object-fit:contain; background:#000; }
+  .tile[data-talking]::after { content:''; position:absolute; inset:0; border:4px solid #ffc23d; border-radius:inherit; pointer-events:none; }
+  .tile[data-talking] span.label { background:#ffc23d; color:#14122b; font-weight:800; }
+  .tile[data-talking] span.label::after { content:attr(data-say); }
+  #fx { position:absolute; z-index:4; inset:0; pointer-events:none; overflow:hidden; }
+  .float { position:absolute; bottom:30%; display:flex; flex-direction:column; align-items:center; font-size:44px; line-height:1.1; animation:rise 2.8s ease-out forwards; }
+  .float small { font-size:12px; background:rgb(0 0 0 / .55); border-radius:8px; padding:0 7px; }
+  @keyframes rise { 0% { transform:translateY(0) scale(.6); opacity:0; } 15% { opacity:1; transform:translateY(-6vh) scale(1.1); } 100% { transform:translateY(-45vh) scale(1); opacity:0; } }
   .bottom { padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:14px; padding:16px 10px 12px; border-radius:32px; background:#14122b; }
-  .controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 4px; }
+  #cheers { width:100%; max-width:440px; display:flex; justify-content:space-between; padding:6px 12px; border-radius:30px; background:rgb(40 37 74 / .92); }
+  #cheers button { width:46px; height:46px; padding:0; border-radius:50%; background:#322e5e; font-size:23px; }
+  .panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:12px; padding:10px 12px; border-radius:32px; background:#14122b; }
+  .controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 4px; padding-top:6px; }
   .controls button { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:0; background:none; font-size:13px; line-height:1.2; }
   .ic { width:48px; height:48px; border-radius:50%; background:#322e5e; display:flex; align-items:center; justify-content:center; font-weight:800; }
   .controls button.on .ic { background:#ffc23d; color:#14122b; }
-  #end { height:52px; border-radius:26px; font-size:17px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .round { flex:none; width:56px; height:56px; padding:0; border-radius:50%; background:#322e5e; display:flex; align-items:center; justify-content:center; }
+  .round.on { background:#ffc23d; color:#14122b; }
+  .round .slash { display:none; }
+  .round.on .slash { display:inline; }
+  #end { flex:1; max-width:150px; height:56px; border-radius:28px; font-size:17px; }
   #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:440px; background:rgb(20 18 43 / .92); border-radius:22px; padding:12px; font-size:14px; }
   #music button { padding:7px 10px; font-size:14px; background:#322e5e; }
   #music label { display:flex; }
   #music input { flex:1; accent-color:#ffc23d; }
-  @media (max-height:700px) { .panel { gap:8px; padding:10px 8px 8px; border-radius:24px; } .controls { gap:6px 4px; } .ic { width:38px; height:38px; } .controls button { font-size:11px; } #end { height:42px; } #music { padding:8px; gap:4px; } }
-  @media (min-aspect-ratio:1/1) { .panel { max-width:980px; flex-direction:row; align-items:center; padding:10px 14px; } .controls { flex:1; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } #end { padding:0 24px; } }
+  @media (max-height:700px) { .bottom { gap:6px; } .panel { gap:6px; padding:8px; border-radius:26px; } .controls { gap:6px 4px; padding-top:0; } .ic { width:38px; height:38px; } .controls button { font-size:11px; } .round { width:46px; height:46px; } #end { height:46px; } #cheers { padding:4px 10px; } #cheers button { width:36px; height:36px; font-size:19px; } #music { padding:8px; gap:4px; } #music:not([hidden]) ~ #cheers { display:none; } }
+  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } .panel { max-width:620px; } #music:not([hidden]) ~ #cheers { display:none; } }
 
   /* two people: friend fills the screen, you sit in a corner */
   #call.duo #tiles { position:absolute; inset:0; display:block; padding:0; }
   #call.duo .tile.big { position:absolute; inset:0; border-radius:0; }
-  #call.duo .tile.big span { top:calc(14px + env(safe-area-inset-top)); bottom:auto; left:16px; max-width:calc(100% - 170px); padding:0; background:none; font-size:22px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 5px #000; }
+  #call.duo .tile.big span.label { top:calc(14px + env(safe-area-inset-top)); bottom:auto; left:16px; max-width:calc(100% - 170px); padding:0; background:none; color:#fff; font-size:22px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 5px #000; }
   #call.duo .tile.small { position:absolute; z-index:2; right:16px; top:calc(18px + env(safe-area-inset-top)); width:28%; max-width:170px; aspect-ratio:3/4; border:2px solid #fff; cursor:pointer; }
   @media (min-aspect-ratio:1/1) { #call.duo .tile.small { aspect-ratio:4/3; width:22%; max-width:240px; } }
-  #call.duo .tile.small span { font-size:11px; left:6px; bottom:6px; padding:1px 6px; }
-  #call.duo #callStatus { position:relative; z-index:3; align-self:flex-start; max-width:calc(100% - 150px); padding:calc(46px + env(safe-area-inset-top)) 16px 0; text-align:left; text-shadow:0 1px 4px #000; pointer-events:none; }
+  #call.duo .tile.small span.label { font-size:11px; left:6px; bottom:6px; padding:1px 6px; }
+  #call.duo .tile span.label::after { content:none; }
+  #call.duo .tile.big::after, body.floating .tile::after { display:none; }
+  #call.duo #callTop { position:absolute; z-index:3; left:0; top:0; max-width:calc(100% - 150px); flex-direction:column; align-items:flex-start; gap:8px; padding:calc(46px + env(safe-area-inset-top)) 16px 0; text-shadow:0 1px 4px #000; pointer-events:none; }
+  #call.duo #callTop > .grow { flex:none; max-width:100%; }
+  #call.duo #callRoom { display:none; }
   #call.duo .bottom { position:absolute; z-index:3; left:0; right:0; bottom:0; }
-  #call.duo.clean .bottom, #call.duo.clean #callStatus { display:none; }
+  #call.duo.clean .bottom, #call.duo.clean #callTop { display:none; }
 
   /* inside the small floating window of the Android app: videos only */
-  body.floating .screen, body.floating #pill, body.floating .overlay, body.floating #toast, body.floating #callStatus, body.floating #call .bottom, body.floating #call .tile span, body.floating #call.duo .tile.small { display:none !important; }
+  body.floating .screen, body.floating #pill, body.floating .overlay, body.floating #toast, body.floating #callTop, body.floating #callStatus, body.floating #fx, body.floating #call .bottom, body.floating #call .tile span.label, body.floating #call.duo .tile.small { display:none !important; }
   body.floating #call { z-index:50; }
   body.floating #tiles { gap:2px; padding:0; }
 
   #pill { position:fixed; z-index:9; top:14px; right:12px; background:#15803d; color:#fff; font-weight:800; box-shadow:0 4px 14px rgb(0 0 0 / .3); }
-  body:has(#pill:not([hidden])) .top .grow { padding-right:136px; }
+  body.in-room #pill { top:calc(82px + env(safe-area-inset-top)); }
   #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#fff; color:#14122b; padding:10px 16px; border-radius:14px; box-shadow:0 4px 20px rgb(0 0 0 / .35); width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
 </style>
 </head>
@@ -158,8 +259,11 @@
 
 <section id="home" class="screen">
   <header class="hero">
+    <div class="grow">
     <h1>Friends Chat</h1>
     <label>Hello, <input id="name" maxlength="30" autocomplete="nickname" placeholder="type your name" aria-label="Your name"></label>
+    </div>
+    <button type="button" id="me" aria-label="My profile"></button>
   </header>
   <div id="homeBody">
     <h2 id="roomsTitle" hidden>Your rooms</h2>
@@ -179,11 +283,13 @@
     <div class="row">
       <button id="back" class="square" aria-label="Back to rooms"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="grow"><h1 id="title" class="clip"></h1><small id="status" class="clip"></small></div>
+      <button id="moreRoom" class="square" aria-label="Invite and chat style"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+      <button id="videoBtn" aria-label="Start video call"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg></button>
     </div>
-    <div class="row"><button id="videoBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>Video call</button><button id="invite">Invite</button></div>
   </header>
   <div id="banner" hidden><span class="grow" id="bannerText"></span><button class="green" id="bannerJoin">Join call</button></div>
   <div id="messages" aria-live="polite"></div>
+  <div class="jumper"><button type="button" id="jump" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span></span></button></div>
   <div id="replyBar" hidden><div class="grow"><b id="replyName"></b><span id="replyText" class="clip"></span></div><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div id="emoji" hidden></div>
   <footer class="composer">
@@ -196,18 +302,18 @@
 </section>
 
 <section id="call" hidden>
-  <div id="callStatus" class="clip"></div>
+  <div id="callTop"><div class="grow"><strong id="callRoom" class="clip"></strong><div id="callStatus" class="clip"></div></div><div id="timer" role="timer" hidden></div></div>
   <div id="tiles"></div>
+  <div id="fx" aria-hidden="true"></div>
   <div class="bottom">
     <div id="music" hidden>
       <div class="row"><span id="songName" class="grow clip"></span><button id="songPlay">Pause</button><button id="songPick">Change</button><button id="songStop">Stop</button></div>
       <label class="row">Volume <input type="range" id="volume" min="0" max="100" value="40"></label>
     </div>
     <input type="file" id="song" accept="audio/*" hidden>
+    <div id="cheers"></div>
     <div class="panel">
-      <div class="controls">
-        <button id="mic"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="lb">Mute</span></button>
-        <button id="cam"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg></span><span class="lb">Camera</span></button>
+      <div class="controls" id="moreControls" hidden>
         <button id="flip"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></span><span class="lb">Flip</span></button>
         <button id="mirrorBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z"/></svg></span><span class="lb">Mirror: Me</span></button>
         <button id="musicBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="lb">Music</span></button>
@@ -216,12 +322,54 @@
         <button id="screenBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="lb">Share screen</span></button>
         <button id="toChat"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-6 5z"/></svg></span><span class="lb">Chat</span></button>
       </div>
-      <button id="end" class="red">End call</button>
+      <div class="bar">
+        <button id="mic" class="round"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg><span class="lb sr">Mute</span></button>
+        <button id="cam" class="round"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/><path class="slash" d="M3 3l18 18"/></svg><span class="lb sr">Camera</span></button>
+        <button id="moreBtn" class="round" aria-label="More buttons" aria-expanded="false"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+        <button id="end" class="red" aria-label="End call">End</button>
+      </div>
     </div>
   </div>
 </section>
 
 <button id="pill" hidden>Return to call</button>
+<div id="menu" class="overlay" hidden><div><button id="invite">Invite friends</button><button id="styleBtn">Chat style</button><button id="menuClose">Cancel</button></div></div>
+
+<section id="viewer" class="page" hidden role="dialog" aria-label="Photo">
+  <header class="pageHead"><button id="viewClose" class="square" aria-label="Close photo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="grow"><b id="viewName" class="clip"></b><small id="viewTime" class="muted clip"></small></div><span id="viewCount" class="muted"></span></header>
+  <div id="stage"><img id="viewImg" alt="Photo" draggable="false"></div>
+  <p id="viewHint"></p>
+  <footer class="viewFoot">
+    <button id="viewSave"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Save to phone</button>
+    <button id="viewReply"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1"/></svg>Reply</button>
+    <button id="viewMore" aria-label="React or delete"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+  </footer>
+</section>
+
+<section id="stylePage" class="page" hidden role="dialog" aria-label="Chat style">
+  <header class="pageHead"><button id="styleBack" class="square" aria-label="Back to chat"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Chat style</h2></header>
+  <div id="preview"><div class="bubble"><p>This is how it looks</p></div><div class="bubble yours"><p>I like it!</p></div></div>
+  <div class="choices">
+    <div><h3>My message colour</h3><div class="row" id="colourPick"></div></div>
+    <div><h3>Wallpaper</h3><div class="row" id="wallPick"></div></div>
+    <div><h3>Text size</h3><div class="row" id="sizePick"></div></div>
+    <button id="styleSave">Save</button>
+  </div>
+</section>
+
+<section id="profilePage" class="page" hidden role="dialog" aria-label="My profile">
+  <header class="banner">
+    <div class="row"><button id="profileBack" aria-label="Back to home"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>My profile</h2></div>
+    <div class="bigFace"><span id="myFace"></span><button id="photoAdd" aria-label="Add my photo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
+    <button id="photoRemove" hidden>Remove photo</button>
+  </header>
+  <div class="cards">
+    <div class="card"><label for="pname">My name</label><input id="pname" maxlength="30" autocomplete="nickname"><label for="about">My status</label><input id="about" maxlength="40" placeholder="Free to talk"><input type="file" id="myPhoto" accept="image/*" hidden></div>
+    <div class="card">My colour<div id="avatarPick"></div></div>
+    <button id="profileSave">Save my profile</button>
+  </div>
+</section>
+
 <div id="sheet" class="overlay" hidden><div></div></div>
 <div id="ring" class="overlay" hidden>
   <div role="alertdialog">
@@ -257,6 +405,18 @@ const QUALITY = {
 };
 const NAME_COLOURS = ['#ffb224', '#7fd4ff', '#c4b5fd', '#86efac', '#fda4af'];
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥'];
+const CHEERS = ['❤️', '👍', '😂', '👏', '🎉']; // reactions that float up during a call
+const AVATARS = { '#ffc23d': 'Yellow', '#d9d4ff': 'Lavender', '#a7f3d0': 'Mint', '#ffc9b0': 'Peach', '#bae6fd': 'Sky blue' };
+const BUBBLES = {
+  amber: { name: 'Amber', bg: '#ffb224', text: '#17120a', quote: '#ffd480' },
+  blue: { name: 'Blue', bg: '#7fd4ff', text: '#08151d', quote: '#bfe9ff' },
+  green: { name: 'Green', bg: '#86efac', text: '#082012', quote: '#c4f7d5' },
+  pink: { name: 'Pink', bg: '#fda4af', text: '#2a090f', quote: '#fecdd3' },
+  purple: { name: 'Purple', bg: '#c4b5fd', text: '#150f2e', quote: '#ded6fe' },
+};
+const WALLS = { plain: 'Plain', dots: 'Dots', lines: 'Lines' };
+const SIZES = { small: ['Small', 14], normal: ['Normal', 16], big: ['Big', 20] };
+const VIDEO_ICON = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>';
 // Mirror: 'me' = only your own front camera view, 'all' = friends see it mirrored too, 'off' = nobody.
 const MIRRORS = { me: 'Me', all: 'All', off: 'Off' };
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
@@ -290,6 +450,44 @@ function toast(text) {
   $('toast').hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+}
+
+/* ---------- profiles: photo, colour and status ---------- */
+function cleanProfile(p) {
+  return {
+    color: p && Object.hasOwn(AVATARS, p.color) ? p.color : '',
+    about: typeof p?.about === 'string' ? p.about.slice(0, 40) : '',
+    photo: typeof p?.photo === 'string' && p.photo.length <= 9000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo) ? p.photo : '',
+  };
+}
+let myProfile = cleanProfile(store.get('fc-profile', null));
+const people = store.get('fc-people', {}); // friends seen before, so their picture stays when they are away
+const faceKey = (p) => `${p.color}|${p.photo.length}|${p.photo.slice(-40)}`;
+const colourFor = (id) => NAME_COLOURS[[...String(id)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % NAME_COLOURS.length];
+const profileOf = (id) => (id === uid ? myProfile : cleanProfile(Object.hasOwn(people, id) ? people[id] : null));
+function rememberPeople(list) {
+  let changed = false;
+  for (const m of list) {
+    if (!m.profile || !/^[a-z0-9-]{1,40}$/i.test(m.uid) || m.uid === uid) continue;
+    const next = { ...cleanProfile(m.profile), name: String(m.name || 'Friend').slice(0, 30) };
+    if (JSON.stringify(people[m.uid]) === JSON.stringify(next)) continue;
+    delete people[m.uid]; // newest last, so the oldest are forgotten first
+    people[m.uid] = next;
+    changed = true;
+  }
+  if (!changed) return;
+  for (const old of Object.keys(people).slice(0, -40)) delete people[old];
+  store.set('fc-people', people);
+}
+// Fills a round picture: the photo if there is one, else the first letter of the name.
+function paintFace(node, profile, name, id) {
+  const key = `${faceKey(profile)}|${name}`;
+  if (node.dataset.face === key) return node;
+  node.dataset.face = key;
+  node.style.background = profile.color || colourFor(id);
+  if (profile.photo) node.replaceChildren(Object.assign(el('img'), { src: profile.photo, alt: '' }));
+  else node.textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
+  return node;
 }
 
 /* ---------- message safety: never trust what arrives ---------- */
@@ -342,7 +540,7 @@ function startHub(R) {
       id, uid: old?.uid || String(d.uid || '').slice(0, 40), name: String(d.name || old?.name || 'Friend').slice(0, 30),
       inCall: Boolean(d.inCall), mic: Boolean(d.mic), cam: Boolean(d.cam),
       screen: Boolean(d.screen), music: String(d.music || '').slice(0, 60),
-      mirror: Boolean(d.mirror),
+      mirror: Boolean(d.mirror), profile: cleanProfile(d.profile || old?.profile),
     });
     const remove = (id, conn) => {
       if (members.get(id)?.conn !== conn) return;
@@ -378,6 +576,7 @@ function startHub(R) {
         else if (d.t === 'react' && (d.emoji === '' || REACTIONS.includes(d.emoji))) {
           sendAll({ t: 'react', id: String(d.id).slice(0, 40), uid: known.info.uid, name: known.info.name, emoji: d.emoji, at: Date.now() });
         }
+        else if (d.t === 'cheer' && CHEERS.includes(d.emoji)) sendAll({ t: 'cheer', emoji: d.emoji, name: known.info.name });
         else if (d.t === 'chat') {
           const m = cleanMessage({ ...d.m, deleted: false, uid: known.info.uid, name: known.info.name, at: Date.now() });
           if (m) sendAll({ t: 'chat', m });
@@ -399,7 +598,8 @@ function createRoom(code) {
     code, hubId: `friendschat-v1-${code}`, me: null, hub: null, conn: null, ready: false, connecting: false,
     members: [], history: store.get(`fc-history-${code}`, []).map(cleanMessage).filter(Boolean), outbox: [],
     keys: store.get(`fc-keys-${code}`, {}), typing: new Map(),
-    reply: null, draft: '', unread: 0, lastCallAt: 0, lastTyping: 0, lastInCall: new Map(), heard: 0,
+    reply: null, draft: '', unread: 0, below: 0, seenCall: null,
+    calls: store.get(`fc-calls-${code}`, []).filter((x) => x && typeof x.id === 'string' && Number.isFinite(x.at) && Number.isFinite(x.secs)), lastCallAt: 0, lastTyping: 0, lastInCall: new Map(), heard: 0,
   };
   rooms.set(code, R);
   startPeer(R);
@@ -457,7 +657,7 @@ function lost(R, conn) {
 function myInfo(R) {
   const here = call?.R === R && Boolean(call.stream);
   return {
-    uid, name: myName, inCall: here, mic: here && call.micOn, cam: here && (call.camOn || Boolean(call.screen)),
+    uid, name: myName, profile: myProfile, inCall: here, mic: here && call.micOn, cam: here && (call.camOn || Boolean(call.screen)),
     mirror: here && call.mirror === 'all' && canMirror(call), screen: here && Boolean(call.screen),
     music: here && call.music && !call.music.audio.paused ? call.music.name : '',
   };
@@ -488,6 +688,7 @@ function onData(R, d) {
   else if (d.t === 'chat') receive(R, d.m, true);
   else if (d.t === 'delete') applyDelete(R, d.id, d.token);
   else if (d.t === 'react') applyReact(R, d);
+  else if (d.t === 'cheer') showCheer(R, d);
   else if (d.t === 'typing' && d.uid !== uid) {
     R.typing.set(String(d.uid), { name: String(d.name).slice(0, 30), until: Date.now() + 3500 });
     render();
@@ -500,6 +701,8 @@ function setMembers(R, list) {
   if (othersInCall(R).length) R.lastCallAt = Date.now();
   R.members = list.filter((m) => m && typeof m.id === 'string');
   for (const m of R.members) if (m.inCall) R.lastInCall.set(m.id, Date.now());
+  rememberPeople(R.members);
+  watchCall(R);
   const callers = othersInCall(R);
   if (callers.length) {
     // Ring only when a call begins, not on every update during it.
@@ -538,9 +741,35 @@ function receive(R, raw, live) {
       R.unread += 1;
       navigator.vibrate?.(120);
     }
+    if (live && !m.deleted && active === R.code && !isNearBottom()) R.below += 1;
   }
   render();
   if (active === R.code && m.uid === uid) scrollDown();
+}
+
+/* ---------- call history: noted on this phone when a call in the room ends ---------- */
+function watchCall(R) {
+  if (!R.ready) return;
+  const inCall = R.members.filter((m) => m.inCall);
+  const now = Date.now();
+  if (inCall.length) {
+    R.seenCall ||= { start: now, last: now, most: 0, joined: false };
+    const seen = R.seenCall;
+    seen.last = now;
+    seen.most = Math.max(seen.most, inCall.length);
+    if (call?.R === R && call.stream) seen.joined = true;
+    return;
+  }
+  // Wait a little: a call can seem empty for a moment while the room reconnects.
+  const seen = R.seenCall;
+  if (!seen || now - seen.last < 8000) return;
+  R.seenCall = null;
+  const secs = Math.round((seen.last - seen.start) / 1000);
+  if (secs < 3) return;
+  R.calls.push({ id: randomCode(), at: seen.start, secs, kind: !seen.joined ? 'missed' : seen.most > 1 ? 'call' : 'alone' });
+  R.calls = R.calls.slice(-20);
+  if (alive(R)) store.set(`fc-calls-${R.code}`, R.calls);
+  render();
 }
 
 /* ---------- send, reply, delete ---------- */
@@ -695,6 +924,7 @@ function blankVideo() {
 }
 async function joinCall(R) {
   stopRing();
+  hidePage();
   if (call) {
     if (call.R !== R) toast(`End your call in room ${call.R.code} first.`);
     else call.show = true;
@@ -703,7 +933,7 @@ async function joinCall(R) {
   }
   if (!R.ready) { toast('Still connecting. Try again in a moment.'); return; }
   if (R.members.filter((m) => m.inCall).length >= 6) { toast('This call is full (6 people).'); return; }
-  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, mirror: store.get('fc-mirror', 'me'), show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false, quality: store.get('fc-quality', 'hd') };
+  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, mirror: store.get('fc-mirror', 'me'), show: true, clean: false, swapped: false, more: false, since: 0, cheered: 0, music: null, musicOpen: false, screen: null, busy: false, quality: store.get('fc-quality', 'hd') };
   if (!Object.hasOwn(QUALITY, c.quality)) c.quality = 'hd';
   if (!Object.hasOwn(MIRRORS, c.mirror)) c.mirror = 'me';
   call = c;
@@ -972,6 +1202,7 @@ async function startMusic(file) {
   const m = { audio, url, name, mic, track: out.stream.getAudioTracks()[0], volume, nodes: [voice, song, volume] };
   c.music = m;
   c.musicOpen = true;
+  c.more = false;
   m.track.contentHint = 'music';
   swapTrack(c, mic, m.track);
   const current = () => call === c && c.music === m;
@@ -1008,8 +1239,11 @@ function openRoom(code, fromHistory) {
   if (active && rooms.has(active)) rooms.get(active).draft = $('text').value;
   // One history entry above home, so the phone's back button returns to the room list.
   if (!fromHistory) history[history.state?.room ? 'replaceState' : 'pushState']({ room: code }, '', `#${code}`);
+  hidePage();
+  $('menu').hidden = true;
   active = code;
   R.unread = 0;
+  R.below = 0;
   $('text').value = R.draft;
   $('emoji').hidden = true;
   $('messages').replaceChildren();
@@ -1020,7 +1254,8 @@ function openRoom(code, fromHistory) {
 function showHome() {
   if (active && rooms.has(active)) rooms.get(active).draft = $('text').value;
   active = null;
-  $('sheet').hidden = true;
+  $('sheet').hidden = $('menu').hidden = true;
+  hidePage();
   render();
 }
 function leaveRoom(R, keepSaved) {
@@ -1033,6 +1268,7 @@ function leaveRoom(R, keepSaved) {
     saveRooms();
     store.del(`fc-history-${R.code}`);
     store.del(`fc-keys-${R.code}`);
+    store.del(`fc-calls-${R.code}`);
   }
   // A short pause lets the goodbye message leave first.
   setTimeout(() => {
@@ -1084,19 +1320,36 @@ function renderHome() {
     return row;
   }));
 }
-const drawn = new Map(); // message id -> { key, node } for the open room
+const drawn = new Map(); // message, day or call id -> { key, node } for the open room
+const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function dayOf(at) {
+  const day = new Date(at);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return 'Today';
+  if (day.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return day.toLocaleDateString([], { day: 'numeric', month: 'short', year: day.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+}
 function messageNode(R, m) {
+  let swiped = () => false;
   const mine = m.uid === uid;
   const node = el('div', mine ? 'msg mine' : 'msg');
   node.dataset.id = m.id;
+  const col = el('div', 'col');
+  if (!mine) {
+    const profile = profileOf(m.uid);
+    const face = paintFace(el('button', 'face'), profile, m.name, m.uid);
+    face.setAttribute('aria-label', `About ${m.name}`);
+    face.onclick = () => openCard(m.uid, m.name);
+    node.append(face);
+  }
+  node.append(col);
+  const who = el('b', 'who', mine ? 'You' : m.name);
+  who.style.color = mine ? '' : colourFor(m.uid); // each friend keeps the same name colour
   const meta = el('div', 'meta');
-  const who = el('b', '', mine ? 'You' : m.name);
-  // each friend keeps the same name colour
-  if (!mine) who.style.color = NAME_COLOURS[[...m.uid].reduce((n, ch) => n + ch.charCodeAt(0), 0) % NAME_COLOURS.length];
-  const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  meta.append(who, ' · ', el('time', '', m.waiting ? 'Sending…' : when));
+  meta.append(el('time', '', m.waiting ? 'Sending…' : timeOf(m.at)));
   const bubble = el('div', 'bubble');
-  node.append(meta, bubble);
+  col.append(who, bubble);
   if (m.reply) {
     const original = R.history.find((x) => x.id === m.reply.id);
     const quote = el('div', 'quote');
@@ -1118,6 +1371,7 @@ function messageNode(R, m) {
     const near = isNearBottom();
     img.onload = () => { if (near) scrollDown(); };
     img.src = m.img;
+    img.onclick = (e) => { e.stopPropagation(); if (!swiped()) openViewer(m.id); };
     bubble.append(img);
   }
   if (m.text) bubble.append(el('p', '', m.text));
@@ -1131,30 +1385,86 @@ function messageNode(R, m) {
       chip.onclick = () => react(R, m.id, emoji);
       bar.append(chip);
     }
-    node.append(bar);
+    col.append(bar);
   }
-  const swiped = swipeToReply(node, R, m);
+  col.append(meta);
+  swiped = swipeToReply(node, R, m);
   node.onclick = (e) => { if (!swiped() && !e.target.closest('button')) openSheet(R, m); };
   return node;
 }
 const isNearBottom = () => { const b = $('messages'); return b.scrollHeight - b.scrollTop - b.clientHeight < 120; };
+// Messages that are saved plus those still on their way out.
+const allMessages = (R) => [...R.history, ...R.outbox.filter((m) => !R.history.some((x) => x.id === m.id)).map((m) => ({ ...m, waiting: true }))];
+function cached(id, key, make) {
+  let item = drawn.get(id);
+  if (!item || item.key !== key) drawn.set(id, (item = { key, node: make() }));
+  return item.node;
+}
+function callLine(x) {
+  const node = el('div', x.kind === 'missed' ? 'callLine missed' : 'callLine');
+  node.innerHTML = VIDEO_ICON; // fixed drawing, no text from anyone
+  const long = x.secs < 60 ? `${x.secs} sec` : `${Math.round(x.secs / 60)} min`;
+  const what = x.kind === 'missed' ? 'Missed video call' : x.kind === 'alone' ? 'Video call · no one joined' : `Video call · ${long}`;
+  node.append(el('span', '', `${what} · ${timeOf(x.at)}`));
+  return node;
+}
 // Only changed messages are replaced.
 function renderMessages(R) {
   const box = $('messages');
   const near = isNearBottom();
-  const list = [...R.history, ...R.outbox.filter((m) => !R.history.some((x) => x.id === m.id)).map((m) => ({ ...m, waiting: true }))];
-  const nodes = list.map((m) => {
+  const items = [...allMessages(R).map((m) => ({ at: m.at, m })), ...R.calls.map((c) => ({ at: c.at, c }))].sort((a, b) => a.at - b.at);
+  // Messages from one person, close together, are shown as one group.
+  const together = (a, b) => Boolean(a?.m && b?.m && a.m.uid === b.m.uid && b.m.at - a.m.at < 5 * 60000 && dayOf(a.at) === dayOf(b.at));
+  const nodes = [];
+  let day = '';
+  items.forEach((item, i) => {
+    const label = dayOf(item.at);
+    if (label !== day) { day = label; nodes.push(cached(`day ${label}`, label, () => el('div', 'day', label))); }
+    if (item.c) { nodes.push(cached(`call ${item.c.id}`, label, () => callLine(item.c))); return; }
+    const { m } = item;
     const quoted = m.reply && R.history.find((x) => x.id === m.reply.id);
-    const key = [m.waiting, m.deleted, Boolean(m.img), m.text, quoted?.deleted, JSON.stringify(m.reacts)].join('|');
-    let item = drawn.get(m.id);
-    if (!item || item.key !== key) drawn.set(m.id, (item = { key, node: messageNode(R, m) }));
-    return item.node;
+    const profile = m.uid === uid ? '' : faceKey(profileOf(m.uid));
+    const key = [m.waiting, m.deleted, Boolean(m.img), m.text, quoted?.deleted, JSON.stringify(m.reacts), profile].join('|');
+    const node = cached(m.id, key, () => messageNode(R, m));
+    node.classList.toggle('first', !together(items[i - 1], item));
+    node.classList.toggle('last', !together(item, items[i + 1]));
+    nodes.push(node);
   });
-  if (!nodes.length) nodes.push(el('p', 'empty muted', 'Tap Invite to send the link to your friends. Then say hello!'));
+  if (!items.length) {
+    nodes.push(cached('empty', '', () => {
+      const empty = el('div', 'empty muted', '');
+      const invite = el('button', '', 'Invite friends');
+      invite.onclick = () => $('invite').click();
+      empty.append(el('p', '', 'Send the link to your friends. Then say hello!'), invite);
+      return empty;
+    }));
+  }
+  const typers = [...R.typing].filter(([, t]) => t.until > Date.now());
+  if (typers.length) {
+    const names = typers.map(([, t]) => t.name).join(', ');
+    nodes.push(cached('typing', typers.map(([id]) => id).join() + names, () => {
+      const row = el('div', 'typers');
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', `${names} typing`);
+      const dots = el('div', 'dots');
+      dots.append(el('i'), el('i'), el('i'));
+      row.append(paintFace(el('span', 'face'), profileOf(typers[0][0]), typers[0][1].name, typers[0][0]), dots);
+      return row;
+    }));
+  }
   const wanted = new Set(nodes);
   for (const child of [...box.children]) if (!wanted.has(child)) child.remove();
   nodes.forEach((node, i) => { if (box.children[i] !== node) box.insertBefore(node, box.children[i] || null); });
   if (near) scrollDown();
+  renderJump(R);
+}
+// The round button that takes you back to the newest message.
+function renderJump(R) {
+  const away = !isNearBottom();
+  if (!away) R.below = 0;
+  $('jump').hidden = !away;
+  $('jump').lastElementChild.textContent = R.below ? `${R.below} new` : '';
+  $('jump').setAttribute('aria-label', R.below ? `Go to newest message, ${R.below} new` : 'Go to newest message');
 }
 function renderRoom() {
   const R = rooms.get(active);
@@ -1170,6 +1480,7 @@ function renderRoom() {
   $('status').textContent = !R.ready ? 'Connecting…'
     : typing.length ? `${typing.join(', ')} ${typing.length > 1 ? 'are' : 'is'} typing…`
       : others.length ? `Online: you, ${others.map((m) => m.name).join(', ')}` : 'Only you are here';
+  $('status').classList.toggle('typing', R.ready && typing.length > 0);
   const calling = othersInCall(R);
   $('banner').hidden = !calling.length || call?.R === R;
   $('bannerText').textContent = `${calling.map((m) => m.name).join(', ')} in video call`;
@@ -1190,7 +1501,7 @@ function drawTile(id, stream, label, camOn, mirror, screen) {
     Object.assign(video, { autoplay: true, playsInline: true, muted: id === 'me' });
     // Pausing the floating window must not silence the call.
     video.onpause = () => { if (call && video.isConnected) video.play().catch(() => {}); };
-    t.append(video, el('span'));
+    t.append(video, el('span', 'face'), el('span', 'label'));
     t.onclick = () => {
       if (!$('call').classList.contains('duo')) return;
       if (t.classList.contains('small')) call.swapped = !call.swapped;
@@ -1208,7 +1519,11 @@ function drawTile(id, stream, label, camOn, mirror, screen) {
     if (stream) video.play().catch(() => document.addEventListener('click', () => video.play(), { once: true }));
   }
   t.lastChild.textContent = label;
-  t.className = `tile${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
+  t.lastChild.dataset.say = id === 'me' ? ' are talking' : ' is talking';
+  t.className = `tile${id === 'me' ? ' me' : ''}${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
+  const member = id === 'me' ? null : call.R.members.find((x) => x.id === id);
+  if (id === 'me') paintFace(t.children[1], myProfile, myName, uid);
+  else paintFace(t.children[1], cleanProfile(member?.profile), member?.name || 'Friend', member?.uid || id);
 }
 const setLabel = (id, text) => { $(id).lastElementChild.textContent = text; };
 function renderCall() {
@@ -1234,7 +1549,16 @@ function renderCall() {
   if (!duo) { c.clean = false; c.swapped = false; }
   $('call').classList.toggle('duo', duo);
   $('call').classList.toggle('clean', duo && c.clean);
-  $('tiles').className = shown.length > 2 ? 'many' : '';
+  $('tiles').className = shown.length === 3 ? 'many three' : shown.length > 2 ? 'many' : '';
+  // with three people one friend gets the wide place: a shared screen first
+  if (shown.length === 3) (tiles.get(shown.slice(1).find((id) => tiles.get(id).classList.contains('shared'))) || tiles.get(shown[1])).classList.add('wide');
+  if (shown.length > 1) c.since ||= Date.now();
+  $('callRoom').textContent = c.R.code;
+  renderTimer();
+  $('moreControls').hidden = !c.more;
+  $('cheers').hidden = c.more;
+  $('moreBtn').classList.toggle('on', c.more);
+  $('moreBtn').setAttribute('aria-expanded', String(c.more));
   if (duo) {
     tiles.get(shown[1]).classList.add(c.swapped ? 'small' : 'big');
     tiles.get('me').classList.add(c.swapped ? 'big' : 'small');
@@ -1249,7 +1573,7 @@ function renderCall() {
   $('cam').classList.toggle('on', !c.camOn);
   $('cam').disabled = $('flip').disabled = c.noCamera || Boolean(c.screen);
   $('musicBtn').classList.toggle('on', Boolean(c.music));
-  $('music').hidden = !(c.music && c.musicOpen);
+  $('music').hidden = !(c.music && c.musicOpen) || c.more;
   if (c.music) {
     $('songName').textContent = c.music.name;
     $('songPlay').textContent = c.music.audio.paused ? 'Play' : 'Pause';
@@ -1265,6 +1589,45 @@ function renderCall() {
   setLabel('mirrorBtn', `Mirror: ${MIRRORS[c.mirror]}`);
   $('mirrorBtn').disabled = c.noCamera || Boolean(c.screen);
 }
+function renderTimer() {
+  const since = call?.since;
+  $('timer').hidden = !since;
+  if (!since) return;
+  const s = Math.floor((Date.now() - since) / 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  $('timer').textContent = `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+// A reaction floats up on everyone's screen.
+function showCheer(R, d) {
+  if (call?.R !== R || !call.stream || !CHEERS.includes(d.emoji) || document.hidden || $('fx').childElementCount > 24) return;
+  const node = el('div', 'float', d.emoji);
+  node.append(el('small', '', String(d.name || 'Friend').slice(0, 30)));
+  node.style.left = `${10 + Math.random() * 68}%`;
+  $('fx').append(node);
+  setTimeout(() => node.remove(), 2900);
+}
+// Marks who is talking, using how loud each person's sound is.
+async function watchTalking() {
+  const c = call;
+  if (!c?.stream || !c.show || document.hidden) return;
+  const levels = new Map();
+  for (const [id, entry] of c.calls) {
+    const stats = await entry.media.peerConnection?.getStats().catch(() => null);
+    stats?.forEach((r) => {
+      if (r.kind !== 'audio' || typeof r.audioLevel !== 'number') return;
+      if (r.type === 'inbound-rtp') levels.set(id, r.audioLevel);
+      if (r.type === 'media-source' && !c.music) levels.set('me', r.audioLevel);
+    });
+  }
+  if (call !== c) return;
+  const now = Date.now();
+  for (const [id, t] of tiles) {
+    const member = c.R.members.find((m) => m.id === id);
+    const quiet = id === 'me' ? !c.micOn || c.music : member && (!member.mic || member.music);
+    if (!quiet && levels.get(id) > 0.04) t.heard = now;
+    t.toggleAttribute('data-talking', !quiet && now - (t.heard || 0) < 900);
+  }
+}
 function renderRing() {
   $('ring').hidden = !ring;
   if (!ring) return;
@@ -1276,6 +1639,9 @@ function render() {
   renderHome();
   renderCall();
   renderRing();
+  paintFace($('me').firstElementChild || $('me').appendChild(el('span', 'face')), myProfile, myName || '?', uid);
+  if (!$('me').children[1]) $('me').append(el('span', '', 'Profile'));
+  renderViewer();
   const unread = [...rooms.values()].reduce((n, R) => n + R.unread, 0);
   document.title = unread ? `(${unread}) Friends Chat` : 'Friends Chat';
 }
@@ -1315,6 +1681,266 @@ function openSheet(R, m) {
   $('sheet').hidden = false;
 }
 
+/* ---------- full pages: the phone's back button closes them ---------- */
+let page = null;
+function hidePage() {
+  if (!page) return;
+  $(page).hidden = true;
+  page = null;
+}
+function openPage(id) {
+  hidePage();
+  $('menu').hidden = $('sheet').hidden = true;
+  page = id;
+  $(id).hidden = false;
+  history.pushState({ ...history.state, page: id }, '');
+}
+let closing = false;
+function closePage() {
+  if (!page) return;
+  hidePage();
+  if (history.state?.page) { closing = true; history.back(); }
+}
+
+/* ---------- a friend's card ---------- */
+function openCard(id, name) {
+  const profile = profileOf(id);
+  const card = el('div', 'card');
+  card.append(paintFace(el('span', 'face'), profile, name, id), el('strong', '', name), el('span', 'muted', profile.about || 'No status yet'));
+  const close = el('button', '', 'Close');
+  close.onclick = () => { $('sheet').hidden = true; };
+  $('sheet').firstElementChild.replaceChildren(card, close);
+  $('sheet').hidden = false;
+}
+
+/* ---------- photo viewer ---------- */
+const view = { id: null, scale: 1, x: 0, y: 0 };
+const photos = (R) => allMessages(R).filter((m) => m.img);
+function zoom(scale, x = view.x, y = view.y) {
+  view.scale = Math.min(4, Math.max(1, scale));
+  const stage = $('stage').getBoundingClientRect();
+  const limit = (v, size) => Math.min(Math.max(v, -size * (view.scale - 1) / 2), size * (view.scale - 1) / 2);
+  view.x = limit(x, stage.width);
+  view.y = limit(y, stage.height);
+  $('viewImg').style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+}
+function openViewer(id) {
+  view.id = id;
+  openPage('viewer');
+  zoom(1, 0, 0);
+  renderViewer();
+}
+function renderViewer() {
+  if (page !== 'viewer') return;
+  const R = rooms.get(active);
+  const list = R ? photos(R) : [];
+  const at = list.findIndex((m) => m.id === view.id);
+  if (at < 0) { closePage(); return; }
+  const m = list[at];
+  if ($('viewImg').getAttribute('src') !== m.img) $('viewImg').src = m.img;
+  $('viewName').textContent = m.uid === uid ? 'You' : m.name;
+  $('viewTime').textContent = `${dayOf(m.at)}, ${timeOf(m.at)}`;
+  $('viewCount').textContent = `${at + 1} of ${list.length}`;
+  $('viewHint').textContent = list.length > 1 ? 'Pinch to zoom · Swipe for next photo' : 'Pinch to zoom';
+}
+function stepPhoto(by) {
+  const list = photos(rooms.get(active));
+  const next = list[list.findIndex((m) => m.id === view.id) + by];
+  if (!next) return;
+  view.id = next.id;
+  zoom(1, 0, 0);
+  renderViewer();
+}
+const viewed = () => { const R = rooms.get(active); const m = R && photos(R).find((x) => x.id === view.id); return m ? { R, m } : null; };
+async function savePhoto() {
+  const found = viewed();
+  if (!found) return;
+  const name = `friends-chat-${found.m.at}.jpg`;
+  if (androidApp) {
+    const saved = typeof androidApp.savePhoto === 'function' && androidApp.savePhoto(found.m.img.split(',')[1], name);
+    toast(saved ? 'Photo saved in Pictures / FriendsChat' : 'This app version cannot save photos. Open the link in Chrome.');
+    return;
+  }
+  const blob = await (await fetch(found.m.img)).blob();
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  toast('Photo saved to your Downloads');
+}
+{
+  const fingers = new Map();
+  let start = null;
+  let lastTap = 0;
+  const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const begin = () => {
+    const [first] = fingers.values();
+    start = first && { x: first.x, y: first.y, vx: view.x, vy: view.y, scale: view.scale, spread: fingers.size > 1 ? spread() : 0, moved: false };
+  };
+  $('stage').addEventListener('pointerdown', (e) => {
+    if (fingers.size > 1) return;
+    $('stage').setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    begin();
+  });
+  $('stage').addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId) || !start) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size > 1) {
+      start.moved = true;
+      if (start.spread) zoom(start.scale * spread() / start.spread);
+      return;
+    }
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 8) start.moved = true;
+    if (view.scale > 1) zoom(view.scale, start.vx + dx, start.vy + dy);
+  });
+  const up = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) { begin(); start.moved = true; return; }
+    if (e.type === 'pointerup' && start) {
+      const dx = e.clientX - start.x;
+      if (view.scale === 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - start.y)) stepPhoto(dx < 0 ? 1 : -1);
+      else if (!start.moved) { // two quick taps zoom in and out
+        if (Date.now() - lastTap < 320) { zoom(view.scale > 1 ? 1 : 2.5, 0, 0); lastTap = 0; } else lastTap = Date.now();
+      }
+    }
+    start = null;
+  };
+  $('stage').addEventListener('pointerup', up);
+  $('stage').addEventListener('pointercancel', up);
+}
+document.addEventListener('keydown', (e) => {
+  if (!page) return;
+  if (e.key === 'Escape') closePage();
+  else if (page === 'viewer' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) stepPhoto(e.key === 'ArrowRight' ? 1 : -1);
+});
+$('viewClose').onclick = closePage;
+$('viewSave').onclick = () => savePhoto().catch(() => toast('Could not save the photo.'));
+$('viewReply').onclick = () => { const found = viewed(); if (!found) return; closePage(); startReply(found.R, found.m); };
+$('viewMore').onclick = () => { const found = viewed(); if (found) openSheet(found.R, found.m); };
+
+/* ---------- chat style ---------- */
+function cleanStyle(x) {
+  return {
+    color: x && Object.hasOwn(BUBBLES, x.color) ? x.color : 'amber',
+    wall: x && Object.hasOwn(WALLS, x.wall) ? x.wall : 'plain',
+    size: x && Object.hasOwn(SIZES, x.size) ? x.size : 'normal',
+  };
+}
+let chatStyle = cleanStyle(store.get('fc-style', null));
+let draft = null; // choices on the style page, not saved yet
+function styleVars(node, x) {
+  const b = BUBBLES[x.color];
+  for (const [key, value] of [['--mine-bg', b.bg], ['--mine-text', b.text], ['--mine-quote', b.quote], ['--msg-size', `${SIZES[x.size][1]}px`]]) node.style.setProperty(key, value);
+}
+function applyStyle() {
+  styleVars($('room'), chatStyle);
+  $('messages').className = `wall-${chatStyle.wall}`;
+}
+function renderStyle() {
+  styleVars($('stylePage'), draft);
+  $('preview').className = `wall-${draft.wall}`;
+  const choice = (field, key, text, label) => {
+    const b = el('button', '', text);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(draft[field] === key));
+    b.onclick = () => { draft[field] = key; renderStyle(); };
+    return b;
+  };
+  $('colourPick').replaceChildren(...Object.entries(BUBBLES).map(([key, x]) => {
+    const b = choice('color', key, draft.color === key ? '✓' : '', x.name);
+    b.style.background = x.bg;
+    b.style.color = x.text;
+    return b;
+  }));
+  $('wallPick').replaceChildren(...Object.entries(WALLS).map(([key, name]) => {
+    const b = choice('wall', key, name);
+    b.className = `wall-${key}`;
+    return b;
+  }));
+  $('sizePick').replaceChildren(...Object.entries(SIZES).map(([key, [name, px]]) => {
+    const b = choice('size', key, name);
+    b.style.fontSize = `${px}px`;
+    return b;
+  }));
+}
+$('moreRoom').onclick = () => { $('menu').hidden = false; };
+$('menu').onclick = (e) => { if (e.target === $('menu') || e.target.closest('button')) $('menu').hidden = true; };
+$('styleBtn').onclick = () => { draft = { ...chatStyle }; renderStyle(); openPage('stylePage'); };
+$('styleBack').onclick = closePage;
+$('styleSave').onclick = () => {
+  chatStyle = cleanStyle(draft);
+  store.set('fc-style', chatStyle);
+  applyStyle();
+  closePage();
+  toast('Chat style saved');
+};
+
+/* ---------- my profile ---------- */
+let editing = null; // choices on the profile page, not saved yet
+function renderProfile() {
+  const name = $('pname').value.trim() || '?';
+  paintFace($('myFace').firstElementChild || $('myFace').appendChild(el('span', 'face')), editing, name, uid);
+  $('photoRemove').hidden = !editing.photo;
+  $('avatarPick').replaceChildren(...Object.entries(AVATARS).map(([color, label]) => {
+    const picked = (editing.color || colourFor(uid)) === color;
+    const b = el('button', '', picked ? '✓' : '');
+    b.type = 'button';
+    b.style.background = color;
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(picked));
+    b.onclick = () => { editing.color = color; renderProfile(); };
+    return b;
+  }));
+}
+// A small square copy of the photo, light enough to send to every friend.
+async function smallPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  for (const [size, quality] of [[128, 0.7], [112, 0.6], [96, 0.55], [80, 0.45], [64, 0.4]]) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, size, size);
+    g.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+    const data = canvas.toDataURL('image/jpeg', quality);
+    if (data.length <= 9000) return data;
+  }
+  throw new Error('too big');
+}
+$('me').onclick = () => {
+  editing = { ...myProfile };
+  $('pname').value = $('name').value.trim() || myName;
+  $('about').value = myProfile.about;
+  renderProfile();
+  openPage('profilePage');
+};
+$('profileBack').onclick = closePage;
+$('pname').oninput = renderProfile;
+$('photoAdd').onclick = () => $('myPhoto').click();
+$('photoRemove').onclick = () => { editing.photo = ''; renderProfile(); };
+$('myPhoto').onchange = async () => {
+  const file = $('myPhoto').files[0];
+  $('myPhoto').value = '';
+  if (!file) return;
+  try { editing.photo = await smallPhoto(file); renderProfile(); } catch { toast('Could not open that photo.'); }
+};
+$('profileSave').onclick = () => {
+  const value = $('pname').value.trim().slice(0, 30);
+  if (!value) { $('pname').focus(); toast('Enter your name'); return; }
+  myName = value;
+  $('name').value = value;
+  myProfile = cleanProfile({ ...editing, about: $('about').value.trim() });
+  store.set('fc-name', myName);
+  store.set('fc-profile', myProfile);
+  for (const R of rooms.values()) toHub(R, { t: 'status', ...myInfo(R) });
+  closePage();
+  render();
+  toast('Profile saved');
+};
+
 /* ---------- buttons ---------- */
 function saveName() {
   const value = $('name').value.trim().slice(0, 30);
@@ -1343,6 +1969,9 @@ $('joinForm').addEventListener('submit', (e) => {
 $('newCode').onclick = () => { $('code').value = randomCode(); };
 $('back').onclick = () => (history.state?.room ? history.back() : showHome());
 window.addEventListener('popstate', (e) => {
+  if (closing) { closing = false; render(); return; } // a page closed itself
+  if (page) { hidePage(); render(); return; } // back closes the photo, style or profile page
+  if (e.state?.page) { history.back(); return; } // a page that was already closed
   if (call?.stream) call.show = false; // the back button shrinks the call instead of hiding behind it
   if (e.state?.room && rooms.has(e.state.room)) openRoom(e.state.room, true);
   else showHome();
@@ -1406,8 +2035,27 @@ $('ringJoin').onclick = () => {
   openRoom(R.code);
   joinCall(R);
 };
-$('pill').onclick = () => { call.show = true; render(); };
-$('toChat').onclick = () => { call.show = false; openRoom(call.R.code); };
+$('pill').onclick = () => { hidePage(); call.show = true; render(); };
+$('messages').addEventListener('scroll', () => { const R = rooms.get(active); if (R) renderJump(R); }, { passive: true });
+$('jump').onclick = () => { scrollDown(); render(); };
+$('moreBtn').onclick = () => {
+  if (!call) return;
+  call.more = !call.more;
+  if (call.more) call.musicOpen = false; // one panel at a time; the Music button brings it back
+  render();
+};
+for (const emoji of CHEERS) {
+  const b = el('button', '', emoji);
+  b.type = 'button';
+  b.setAttribute('aria-label', `Send ${emoji}`);
+  b.onclick = () => {
+    if (!call?.stream || Date.now() - call.cheered < 350) return;
+    call.cheered = Date.now();
+    toHub(call.R, { t: 'cheer', emoji });
+  };
+  $('cheers').append(b);
+}
+$('toChat').onclick = () => { call.show = false; call.more = false; openRoom(call.R.code); };
 $('end').onclick = endCall;
 $('flip').onclick = flipCamera;
 $('mic').onclick = () => changeCall({ micOn: !call.micOn });
@@ -1421,8 +2069,10 @@ $('mirrorBtn').onclick = () => {
   changeCall({ mirror });
 };
 $('musicBtn').onclick = () => {
-  if (!call?.music) { $('song').click(); return; }
-  call.musicOpen = !call.musicOpen;
+  if (!call) return;
+  call.more = false;
+  if (!call.music) { render(); $('song').click(); return; }
+  call.musicOpen = true;
   render();
 };
 $('songPick').onclick = () => $('song').click();
@@ -1445,7 +2095,7 @@ $('songStop').onclick = () => {
 };
 $('volume').oninput = () => { if (call?.music) call.music.volume.gain.value = $('volume').value / 100; };
 $('screenBtn').onclick = toggleScreen;
-$('floatBtn').onclick = openFloat;
+$('floatBtn').onclick = () => { openFloat(); if (call) { call.more = false; render(); } };
 $('qualityBtn').onclick = () => {
   if (!call) return;
   const order = Object.keys(QUALITY);
@@ -1467,6 +2117,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload();
 setInterval(() => {
   for (const R of rooms.values()) {
     if (othersInCall(R).length) R.lastCallAt = Date.now();
+    watchCall(R);
     if (!R.conn) continue;
     toHub(R, { t: 'ping' });
     if (Date.now() - R.heard > 15000) lost(R, R.conn);
@@ -1475,9 +2126,13 @@ setInterval(() => {
   render();
 }, 3000);
 
+setInterval(renderTimer, 500);
+setInterval(watchTalking, 350);
+
 /* ---------- start ---------- */
 function start() {
   $('name').value = myName;
+  applyStyle();
   const invited = cleanCode(location.hash.slice(1));
   history.replaceState(null, '', location.pathname + location.search);
   // Rooms saved earlier (the first version of the app remembered only one).
