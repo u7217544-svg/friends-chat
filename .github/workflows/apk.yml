@@ -56,11 +56,14 @@ jobs:
           import android.Manifest;
           import android.app.Activity;
           import android.app.PictureInPictureParams;
+          import android.content.ContentValues;
           import android.content.Intent;
           import android.content.res.Configuration;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.provider.MediaStore;
+          import android.util.Base64;
           import android.util.Rational;
           import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
@@ -70,6 +73,7 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import java.io.OutputStream;
 
           public class MainActivity extends Activity {
             private static final String HOME = "SITE_URL";
@@ -130,6 +134,26 @@ jobs:
                       enterFloating();
                     }
                   });
+                }
+
+                // Saves a chat photo into the gallery (Android 10 and newer; no extra permission).
+                @JavascriptInterface
+                public boolean savePhoto(String base64, String name) {
+                  if (Build.VERSION.SDK_INT < 29) return false;
+                  try {
+                    byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/FriendsChat");
+                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                      out.write(data);
+                    }
+                    return true;
+                  } catch (Exception e) {
+                    return false;
+                  }
                 }
               }, "FriendsApp");
               requestPermissions(new String[] { Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO }, 1);
