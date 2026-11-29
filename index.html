@@ -101,14 +101,12 @@
   .tile span { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
   .tile.off video { opacity:0; }
   .bottom { padding:8px 8px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  .controls { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; width:100%; max-width:460px; margin:0 auto; }
-  #screenBtn:not([hidden]) ~ #end { grid-column:span 4; }
-  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; max-width:900px; } #screenBtn:not([hidden]) ~ #end { grid-column:auto; } }
-  .controls button, #filters button, #music button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 6px; font-size:15px; border:1px solid rgb(255 255 255 / .18); }
-  .controls button.on, #filters button.on { background:#fff; color:#1c1b2e; }
+  .controls { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:480px; margin:0 auto; }
+  #screenBtn[hidden] ~ #end { grid-column:span 2; }
+  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; max-width:900px; } #screenBtn[hidden] ~ #end { grid-column:auto; } }
+  .controls button, #music button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 2px; font-size:13px; border:1px solid rgb(255 255 255 / .18); }
+  .controls button.on { background:#fff; color:#1c1b2e; }
   .controls button.red { background:#dc2626; }
-  #filters { display:flex; gap:7px; overflow-x:auto; padding-bottom:2px; }
-  #filters button { flex:none; font-size:14px; padding:8px 13px; }
   #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:460px; margin:0 auto; background:rgb(20 18 38 / .85); border-radius:14px; padding:10px; font-size:14px; }
   #music button { padding:7px 10px; font-size:14px; }
   #music label { flex-direction:row; color:#fff; }
@@ -126,14 +124,11 @@
   #call.duo .bottom { position:absolute; z-index:3; left:0; right:0; bottom:0; background:linear-gradient(transparent, rgb(0 0 0 / .65)); }
   #call.duo.clean .bottom, #call.duo.clean #callStatus { display:none; }
 
-  /* colour filters (applied where the video is shown) */
-  .f-bw video { filter:grayscale(1) contrast(1.1); }
-  .f-sepia video { filter:sepia(.85); }
-  .f-warm video { filter:sepia(.35) saturate(1.6) brightness(1.05); }
-  .f-cool video { filter:saturate(1.2) hue-rotate(-18deg) brightness(1.05); }
-  .f-bright video { filter:brightness(1.3) contrast(1.05); }
-  .f-vivid video { filter:saturate(1.9) contrast(1.15); }
-  .f-soft video { filter:brightness(1.12) saturate(1.1) contrast(.9) blur(.6px); }
+
+  /* inside the small floating window of the Android app: videos only */
+  body.floating .screen, body.floating #pill, body.floating .overlay, body.floating #toast, body.floating #callStatus, body.floating #call .bottom, body.floating #call .tile span, body.floating #call.duo .tile.small { display:none !important; }
+  body.floating #call { z-index:50; }
+  body.floating #tiles { gap:2px; padding:0; }
 
   #pill { position:fixed; z-index:9; top:70px; right:12px; background:#15803d; color:#fff; font-weight:600; box-shadow:0 4px 14px rgb(0 0 0 / .3); }
   #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#26253a; color:#fff; padding:10px 16px; border-radius:12px; width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
@@ -185,14 +180,14 @@
       <label class="row">Volume <input type="range" id="volume" class="grow" min="0" max="100" value="40"></label>
     </div>
     <input type="file" id="song" accept="audio/*" hidden>
-    <div id="filters" hidden></div>
     <div class="controls">
       <button id="mic">Mute</button>
       <button id="cam">Camera off</button>
       <button id="flip">Flip</button>
-      <button id="filterBtn">Filter</button>
+      <button id="mirrorBtn">Mirror: Me</button>
       <button id="musicBtn">Music</button>
       <button id="qualityBtn">Video: HD</button>
+      <button id="floatBtn">Float</button>
       <button id="screenBtn">Share screen</button>
       <button id="toChat">Chat</button>
       <button id="end" class="red">End</button>
@@ -235,7 +230,8 @@ const QUALITY = {
   low: { label: 'Low', plans: [[250000, 270], [180000, 270], [120000, 180]] },
 };
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥'];
-const FILTERS = { none: 'Normal', bw: 'B&W', sepia: 'Sepia', warm: 'Warm', cool: 'Cool', bright: 'Bright', vivid: 'Vivid', soft: 'Soft' };
+// Mirror: 'me' = only your own front camera view, 'all' = friends see it mirrored too, 'off' = nobody.
+const MIRRORS = { me: 'Me', all: 'All', off: 'Off' };
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 const cleanCode = (s) => String(s).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
 async function sha(text) {
@@ -319,7 +315,7 @@ function startHub(R) {
       id, uid: old?.uid || String(d.uid || '').slice(0, 40), name: String(d.name || old?.name || 'Friend').slice(0, 30),
       inCall: Boolean(d.inCall), mic: Boolean(d.mic), cam: Boolean(d.cam),
       screen: Boolean(d.screen), music: String(d.music || '').slice(0, 60),
-      filter: Object.hasOwn(FILTERS, d.filter) ? d.filter : 'none',
+      mirror: Boolean(d.mirror),
     });
     const remove = (id, conn) => {
       if (members.get(id)?.conn !== conn) return;
@@ -435,7 +431,7 @@ function myInfo(R) {
   const here = call?.R === R && Boolean(call.stream);
   return {
     uid, name: myName, inCall: here, mic: here && call.micOn, cam: here && (call.camOn || Boolean(call.screen)),
-    filter: here && !call.screen ? call.filter : 'none', screen: here && Boolean(call.screen),
+    mirror: here && call.mirror === 'all' && canMirror(call), screen: here && Boolean(call.screen),
     music: here && call.music && !call.music.audio.paused ? call.music.name : '',
   };
 }
@@ -680,8 +676,9 @@ async function joinCall(R) {
   }
   if (!R.ready) { toast('Still connecting. Try again in a moment.'); return; }
   if (R.members.filter((m) => m.inCall).length >= 6) { toast('This call is full (6 people).'); return; }
-  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, filter: 'none', show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false, quality: store.get('fc-quality', 'hd') };
+  const c = { R, stream: null, calls: new Map(), micOn: true, camOn: true, facing: 'user', noCamera: false, mirror: store.get('fc-mirror', 'me'), show: true, clean: false, swapped: false, music: null, musicOpen: false, screen: null, busy: false, quality: store.get('fc-quality', 'hd') };
   if (!Object.hasOwn(QUALITY, c.quality)) c.quality = 'hd';
+  if (!Object.hasOwn(MIRRORS, c.mirror)) c.mirror = 'me';
   call = c;
   const audio = { echoCancellation: true, noiseSuppression: true };
   let stream = null;
@@ -701,7 +698,6 @@ async function joinCall(R) {
   if (call !== c || !alive(R)) { stream?.getTracks().forEach((t) => t.stop()); return; }
   if (!stream) { call = null; render(); return; }
   c.stream = stream;
-  $('filters').hidden = true;
   shareStatus(c);
   render();
 }
@@ -750,6 +746,7 @@ function endCall() {
   if (!call) return;
   const c = call;
   for (const id of [...c.calls.keys()]) dropCall(id);
+  closeFloat();
   stopScreen(c);
   stopMusic(c);
   call = null;
@@ -775,6 +772,7 @@ function swapTrack(c, old, next) {
     sender?.replaceTrack(next).catch(() => {});
   }
 }
+const canMirror = (c) => !c.screen && !c.noCamera;
 function shareStatus(c) {
   if (alive(c.R)) toHub(c.R, { t: 'status', ...myInfo(c.R) });
 }
@@ -842,6 +840,37 @@ function tune(c) {
     }
   }
 }
+
+/* ---------- floating video: keeps the call on screen while you use other apps ---------- */
+const androidApp = window.FriendsApp; // exists only inside the Android app (APK)
+// A shared screen if there is one, else the first friend, else you.
+function floatingChoice() {
+  const friends = [...tiles].filter(([id]) => id !== 'me').map(([, t]) => t);
+  return (friends.find((t) => t.classList.contains('shared')) || friends[0] || tiles.get('me'))?.firstChild;
+}
+async function openFloat() {
+  if (!call?.stream) return;
+  if (androidApp) { androidApp.floatWindow(); return; }
+  try {
+    await floatingChoice().requestPictureInPicture();
+    toast('Now you can open other apps');
+  } catch {
+    toast('Floating video did not open. Wait for the video and try again, or update Chrome.');
+  }
+}
+function closeFloat() {
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+}
+// Some browsers open the floating video by themselves when you leave the app.
+try {
+  navigator.mediaSession.setActionHandler('enterpictureinpicture', () => { floatingChoice()?.requestPictureInPicture().catch(() => {}); });
+} catch { /* not supported here: the Float button still works */ }
+// The Android app calls this when its window becomes small or full again.
+window.setFloating = (on) => {
+  document.body.classList.toggle('floating', on);
+  if (on && call) { call.show = true; call.swapped = false; }
+  render();
+};
 
 /* ---------- screen sharing (computers only: phone browsers do not allow it) ---------- */
 const canShareScreen = Boolean(navigator.mediaDevices?.getDisplayMedia) && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -916,7 +945,6 @@ async function startMusic(file) {
   const m = { audio, url, name, mic, track: out.stream.getAudioTracks()[0], volume, nodes: [voice, song, volume] };
   c.music = m;
   c.musicOpen = true;
-  $('filters').hidden = true;
   m.track.contentHint = 'music';
   swapTrack(c, mic, m.track);
   const current = () => call === c && c.music === m;
@@ -1115,12 +1143,14 @@ function renderRoom() {
   renderMessages(R);
 }
 const tiles = new Map();
-function drawTile(id, stream, label, camOn, mirror, filter, screen) {
+function drawTile(id, stream, label, camOn, mirror, screen) {
   let t = tiles.get(id);
   if (!t) {
     t = el('div', 'tile');
     const video = el('video');
     Object.assign(video, { autoplay: true, playsInline: true, muted: id === 'me' });
+    // Pausing the floating window must not silence the call.
+    video.onpause = () => { if (call && video.isConnected) video.play().catch(() => {}); };
     t.append(video, el('span'));
     t.onclick = () => {
       if (!$('call').classList.contains('duo')) return;
@@ -1139,23 +1169,24 @@ function drawTile(id, stream, label, camOn, mirror, filter, screen) {
     if (stream) video.play().catch(() => document.addEventListener('click', () => video.play(), { once: true }));
   }
   t.lastChild.textContent = label;
-  t.className = `tile f-${Object.hasOwn(FILTERS, filter) ? filter : 'none'}${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
+  t.className = `tile${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
 }
 function renderCall() {
   const c = call?.stream ? call : null;
   $('call').hidden = !c?.show;
+  androidApp?.setInCall(Boolean(c));
   $('pill').hidden = !c || c.show;
   if (!c) {
     for (const t of tiles.values()) t.remove();
     tiles.clear();
     return;
   }
-  drawTile('me', c.stream, c.micOn ? 'You' : 'You 🔇', c.camOn || Boolean(c.screen), !c.screen && c.facing === 'user' && !c.noCamera, c.screen ? 'none' : c.filter, Boolean(c.screen));
+  drawTile('me', c.stream, c.micOn ? 'You' : 'You 🔇', c.camOn || Boolean(c.screen), canMirror(c) && (c.mirror === 'all' || (c.mirror === 'me' && c.facing === 'user')), Boolean(c.screen));
   const shown = ['me'];
   for (const [id, entry] of c.calls) {
     const m = c.R.members.find((x) => x.id === id);
     const label = `${m?.name || 'Friend'}${m && !m.mic ? ' 🔇' : ''}${entry.stream ? '' : ' (connecting…)'}`;
-    drawTile(id, entry.stream, label, m ? m.cam : true, false, m?.filter, m?.screen);
+    drawTile(id, entry.stream, label, m ? m.cam : true, Boolean(m?.mirror), m?.screen);
     shown.push(id);
   }
   for (const [id, t] of tiles) if (!shown.includes(id)) { t.remove(); tiles.delete(id); }
@@ -1183,13 +1214,15 @@ function renderCall() {
     $('songName').textContent = c.music.name;
     $('songPlay').textContent = c.music.audio.paused ? 'Play' : 'Pause';
   }
+  const chosen = floatingChoice();
+  for (const t of tiles.values()) t.firstChild.autoPictureInPicture = t.firstChild === chosen;
   $('qualityBtn').textContent = `Video: ${QUALITY[c.quality].label}`;
   tune(c);
   $('screenBtn').hidden = !canShareScreen;
   $('screenBtn').textContent = c.screen ? 'Stop sharing' : 'Share screen';
   $('screenBtn').classList.toggle('on', Boolean(c.screen));
-  $('filterBtn').classList.toggle('on', c.filter !== 'none');
-  for (const b of $('filters').children) b.classList.toggle('on', b.dataset.filter === c.filter);
+  $('mirrorBtn').textContent = `Mirror: ${MIRRORS[c.mirror]}`;
+  $('mirrorBtn').disabled = c.noCamera || Boolean(c.screen);
 }
 function renderRing() {
   $('ring').hidden = !ring;
@@ -1338,15 +1371,17 @@ $('end').onclick = endCall;
 $('flip').onclick = flipCamera;
 $('mic').onclick = () => changeCall({ micOn: !call.micOn });
 $('cam').onclick = () => changeCall({ camOn: !call.camOn });
-$('filterBtn').onclick = () => {
-  $('filters').hidden = !$('filters').hidden;
-  if (call) call.musicOpen = false;
-  render();
+$('mirrorBtn').onclick = () => {
+  if (!call) return;
+  const order = Object.keys(MIRRORS);
+  const mirror = order[(order.indexOf(call.mirror) + 1) % order.length];
+  store.set('fc-mirror', mirror);
+  toast({ me: 'Only your own view is mirrored', all: 'You and your friends see your video mirrored', off: 'Mirror is off' }[mirror]);
+  changeCall({ mirror });
 };
 $('musicBtn').onclick = () => {
   if (!call?.music) { $('song').click(); return; }
   call.musicOpen = !call.musicOpen;
-  $('filters').hidden = true;
   render();
 };
 $('songPick').onclick = () => $('song').click();
@@ -1369,6 +1404,7 @@ $('songStop').onclick = () => {
 };
 $('volume').oninput = () => { if (call?.music) call.music.volume.gain.value = $('volume').value / 100; };
 $('screenBtn').onclick = toggleScreen;
+$('floatBtn').onclick = openFloat;
 $('qualityBtn').onclick = () => {
   if (!call) return;
   const order = Object.keys(QUALITY);
@@ -1377,14 +1413,12 @@ $('qualityBtn').onclick = () => {
   toast({ hd: 'HD video: sharpest, uses the most data', sd: 'Normal video: uses less data', low: 'Low video: for slow internet' }[call.quality]);
   render();
 };
-for (const [id, label] of Object.entries(FILTERS)) {
-  const b = el('button', '', label);
-  b.dataset.filter = id;
-  b.onclick = () => changeCall({ filter: id });
-  $('filters').append(b);
-}
 document.addEventListener('pointerdown', unlockSound);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (call?.show) closeFloat(); // you are back, so the small window is not needed
+  render();
+});
 window.addEventListener('pagehide', () => { for (const R of [...rooms.values()]) leaveRoom(R, true); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
