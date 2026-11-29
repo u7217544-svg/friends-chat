@@ -8,166 +8,190 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <style>
-  :root { --bg:#eeecf8; --panel:#fff; --text:#1c1b2e; --muted:#6b6a80; --line:#dddbeb; --mine:#dcdfff; --accent:#4f46e5; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#11111b; --panel:#1b1b29; --text:#ececf6; --muted:#a3a2ba; --line:#2f2e44; --mine:#38366f; --accent:#8b83ff; color-scheme:dark; } }
+  /* home is light violet (design E), chat is night (design B), call is design F */
+  :root { --bg:#f3f1ff; --panel:#fff; --text:#1d1a3d; --muted:#5d5a7a; --accent:#4338ca; }
+  #room, #sheet, #ring { --bg:#17171d; --panel:#1e1e26; --text:#f4f4f6; --muted:#b4b4c2; --accent:#ffb224; --line:#2c2c35; --edge:#3a3a45; --onaccent:#17120a; font-family:'Space Grotesk', system-ui, sans-serif; color:var(--text); color-scheme:dark; }
   * { box-sizing:border-box; margin:0; padding:0; }
   [hidden] { display:none !important; }
   html, body { height:100%; }
-  body { font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+  body { font:16px/1.45 Nunito, system-ui, sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+  body.in-room { background:#101014; }
   button, input { font:inherit; color:inherit; }
-  button { cursor:pointer; border:0; border-radius:12px; background:var(--panel); padding:10px 16px; }
+  button { cursor:pointer; border:0; border-radius:14px; background:var(--panel); padding:10px 16px; }
   button:disabled { opacity:.5; }
-  input { width:100%; min-width:0; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); }
-  .primary { background:#4f46e5; color:#fff; font-weight:600; }
-  .green { background:#15803d; color:#fff; font-weight:600; }
-  .red { background:#dc2626; color:#fff; font-weight:600; }
+  input { width:100%; min-width:0; }
+  svg { flex:none; }
+  .red { background:#c81e1e; color:#fff; font-weight:700; }
+  .green { background:#15803d; color:#fff; font-weight:700; }
   .grow { flex:1; min-width:0; }
   .muted { color:var(--muted); font-size:14px; }
   .clip { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row { display:flex; gap:8px; align-items:center; }
   .screen { height:100vh; height:100dvh; max-width:760px; margin:0 auto; display:flex; flex-direction:column; }
-  header { background:#4338ca; color:#fff; padding:10px 12px; display:flex; gap:8px; align-items:center; min-height:62px; }
-  header strong { font-size:18px; }
-  header small { font-size:13px; opacity:.85; }
-  header button { background:rgb(255 255 255 / .16); color:#fff; padding:8px 11px; font-size:14px; white-space:nowrap; }
-  header button.green { background:#16a34a; }
 
   /* home */
-  #homeBody { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .hero { background:#4338ca; color:#fff; padding:calc(24px + env(safe-area-inset-top)) 20px 20px; border-radius:0 0 32px 32px; }
+  .hero h1 { font-size:30px; font-weight:800; line-height:1.2; }
+  .hero label { display:flex; align-items:center; gap:6px; margin-top:4px; }
+  .hero input { flex:1; height:40px; border:0; border-bottom:2px solid rgb(255 255 255 / .35); border-radius:0; background:none; color:#fff; font-weight:800; }
+  .hero input:focus { outline:0; border-bottom-color:#ffc23d; }
+  .hero input::placeholder { color:#d9d4ff; font-weight:400; }
+  #homeBody { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
   #homeBody > * { flex:none; }
-  .card { background:var(--panel); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:10px; }
-  .card input { background:var(--bg); }
-  .card h2 { font-size:15px; }
-  label { font-size:14px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
-  label input { color:var(--text); }
-  #rooms { display:flex; flex-direction:column; gap:8px; }
-  .room { display:flex; align-items:center; background:var(--panel); border-radius:16px; }
-  .room .open { flex:1; min-width:0; text-align:left; background:none; padding:12px 14px; }
-  .room .x { background:none; color:var(--muted); padding:12px 14px; }
-  .badge { background:#4f46e5; color:#fff; border-radius:12px; font-size:12px; padding:1px 8px; }
-  .live { color:#16a34a; font-weight:600; }
+  #homeBody h2 { font-size:16px; font-weight:800; }
+  #rooms { display:flex; flex-direction:column; gap:12px; }
+  .room { display:flex; align-items:center; background:var(--panel); border-radius:22px; }
+  .room .open { flex:1; min-width:0; display:flex; align-items:center; gap:12px; text-align:left; background:none; padding:12px; }
+  .avatar { flex:none; width:52px; height:52px; border-radius:50%; background:#ffc23d; display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .room:nth-child(even) .avatar { background:#d9d4ff; }
+  .room .x { background:none; color:var(--muted); padding:14px 14px 14px 8px; }
+  .badge { min-width:28px; height:28px; padding:0 6px; border-radius:14px; background:#4338ca; color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; }
+  .live { color:#166534; font-weight:800; font-size:14px; }
+  #joinForm { margin-top:auto; background:var(--panel); border-radius:24px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  #joinForm input { height:48px; border:0; border-radius:16px; background:var(--bg); padding:0 16px; }
+  #newCode { height:48px; border-radius:16px; background:#d9d4ff; font-weight:800; }
+  #joinBtn { height:52px; border-radius:26px; background:#4338ca; color:#fff; font-weight:800; }
 
   /* chat */
-  #banner { display:flex; gap:8px; align-items:center; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
-  #messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:6px; }
-  .msg { align-self:flex-start; max-width:82%; background:var(--panel); padding:7px 11px; border-radius:4px 14px 14px 14px; flex:none; cursor:pointer; }
-  .msg.mine { align-self:flex-end; background:var(--mine); border-radius:14px 4px 14px 14px; }
-  .msg b { display:block; font-size:13px; color:var(--accent); }
-  .msg p { white-space:pre-wrap; overflow-wrap:anywhere; }
-  .msg img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
-  .msg time { display:block; text-align:right; font-size:11px; color:var(--muted); }
-  .msg em { color:var(--muted); }
-  .quote { border-left:3px solid var(--accent); background:rgb(127 127 160 / .15); border-radius:6px; padding:3px 8px; margin-bottom:4px; font-size:13px; overflow-wrap:anywhere; }
-  .msg { touch-action:pan-y; }
-  .msg.flash { outline:3px solid var(--accent); }
-  .quote { cursor:pointer; }
-  .reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-  .reacts button { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:0 8px; font-size:15px; }
+  #room { background:#101014; }
+  .top { display:flex; flex-direction:column; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; border-bottom:1px solid var(--line); }
+  .top h1 { font-size:22px; font-weight:700; line-height:1.25; }
+  #status { color:var(--muted); font-size:13px; }
+  .square { flex:none; width:44px; height:44px; padding:0; border:1px solid var(--edge); border-radius:12px; background:none; display:flex; align-items:center; justify-content:center; }
+  #videoBtn { flex:1; height:48px; border-radius:12px; background:var(--accent); color:var(--onaccent); font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; }
+  #invite { height:48px; padding:0 20px; border:1px solid var(--edge); border-radius:12px; background:none; }
+  #banner { display:flex; gap:8px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  #messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .msg { align-self:flex-start; max-width:82%; flex:none; display:flex; flex-direction:column; align-items:flex-start; gap:4px; cursor:pointer; touch-action:pan-y; }
+  .msg.mine { align-self:flex-end; align-items:flex-end; }
+  .meta { font-size:13px; color:var(--muted); }
+  .meta b { font-weight:500; }
+  .bubble { max-width:100%; background:var(--panel); padding:11px 14px; border-radius:14px; display:flex; flex-direction:column; gap:6px; }
+  .mine .bubble { background:var(--accent); color:var(--onaccent); }
+  .bubble p { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .bubble img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
+  .bubble em { opacity:.75; }
+  .quote { background:#2c2c35; border-radius:8px; padding:5px 10px; font-size:13px; overflow-wrap:anywhere; cursor:pointer; }
+  .quote b { display:block; color:var(--accent); }
+  .mine .quote { background:#ffd480; }
+  .mine .quote b { color:var(--onaccent); }
+  .msg.flash .bubble { outline:3px solid #fff; }
+  .reacts { display:flex; flex-wrap:wrap; gap:6px; }
+  .reacts button { min-height:36px; padding:0 12px; background:var(--panel); border:1px solid var(--edge); border-radius:12px; font-size:15px; }
   .reacts button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .empty { margin:auto; text-align:center; max-width:280px; }
+  #replyBar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--panel); border-top:1px solid var(--line); font-size:14px; }
+  #replyBar div { border-left:3px solid var(--accent); padding-left:8px; }
+  #replyBar button { background:none; }
+  #emoji { display:flex; flex-wrap:wrap; max-height:140px; overflow-y:auto; padding:6px; background:var(--panel); border-top:1px solid var(--line); }
+  #emoji button { font-size:24px; padding:2px 7px; background:none; }
+  .composer { display:flex; gap:6px; align-items:center; padding:12px 10px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+  .composer button { flex:none; width:42px; height:48px; padding:0; background:none; color:var(--muted); display:flex; align-items:center; justify-content:center; }
+  .composer input[type=text] { flex:1; height:48px; border:1px solid var(--edge); border-radius:12px; background:var(--bg); padding:0 14px; }
+  .composer #send { width:48px; border-radius:12px; background:var(--accent); color:var(--onaccent); }
+
+  /* message menu and ringing */
+  .overlay { position:fixed; inset:0; z-index:30; background:rgb(5 5 10 / .65); display:flex; justify-content:center; }
+  #sheet { align-items:flex-end; }
+  #sheet > div { width:min(500px,100%); background:var(--panel); border-radius:20px 20px 0 0; padding:14px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
+  #sheet button { background:#2c2c35; min-height:44px; }
+  #sheet button.red { background:#c81e1e; }
   #sheet .faces { display:flex; gap:4px; }
   #sheet .faces button { flex:1; min-width:0; padding:6px 0; font-size:24px; }
-  #sheet .faces button.on { background:var(--mine); box-shadow:0 0 0 2px var(--accent); }
-  .empty { margin:auto; text-align:center; max-width:280px; }
-  #replyBar { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--panel); border-top:1px solid var(--line); font-size:14px; }
-  #replyBar div { border-left:3px solid var(--accent); padding-left:8px; }
-  #emoji { display:flex; flex-wrap:wrap; max-height:140px; overflow-y:auto; padding:6px; background:var(--panel); border-top:1px solid var(--line); }
-  #emoji button { font-size:24px; padding:2px 7px; }
-  .composer { display:flex; gap:5px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--line); }
-  .composer input[type=text] { background:var(--bg); }
-  .composer button { background:var(--bg); padding:8px 10px; }
-  .composer button.primary { background:#4f46e5; padding:8px 13px; }
-
-  /* sheet and ringing */
-  .overlay { position:fixed; inset:0; z-index:30; background:rgb(10 8 30 / .6); display:flex; justify-content:center; }
-  #sheet { align-items:flex-end; }
-  #sheet > div { width:min(500px,100%); background:var(--panel); border-radius:18px 18px 0 0; padding:12px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  #sheet button { background:var(--bg); }
-  #sheet button.red { background:#dc2626; }
+  #sheet .faces button.on { box-shadow:0 0 0 2px var(--accent); }
   #ring { align-items:center; padding:20px; }
-  #ring > div { width:min(340px,100%); background:var(--panel); border-radius:22px; padding:28px 20px; text-align:center; display:flex; flex-direction:column; gap:12px; }
-  #ringIcon { font-size:56px; animation:shake 1s infinite; }
+  #ring > div { width:min(340px,100%); background:var(--panel); border-radius:24px; padding:28px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  #ring .row { width:100%; }
+  #ringIcon { width:76px; height:76px; border-radius:50%; background:var(--accent); color:var(--onaccent); display:flex; align-items:center; justify-content:center; animation:shake 1s infinite; }
   @keyframes shake { 20%,60% { transform:rotate(-12deg); } 40%,80% { transform:rotate(12deg); } }
   #ring button { flex:1; padding:14px; }
 
   /* call */
-  #call { position:fixed; inset:0; z-index:10; background:#0c0b16; color:#fff; display:flex; flex-direction:column; }
+  #call { position:fixed; inset:0; z-index:10; background:#14122b; color:#fff; display:flex; flex-direction:column; }
   #callStatus { padding:calc(10px + env(safe-area-inset-top)) 14px 10px; text-align:center; font-size:14px; }
   #tiles { flex:1; min-height:0; display:grid; gap:6px; padding:0 6px; grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); }
   #tiles.many { grid-template-columns:1fr 1fr; }
-  .tile { position:relative; background:#1c1b2e; border-radius:14px; overflow:hidden; min-height:0; }
+  .tile { position:relative; background:#28254a; border-radius:20px; overflow:hidden; min-height:0; }
   .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .tile.mirror video { transform:scaleX(-1); }
   .tile span { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
   .tile.off video { opacity:0; }
-  .bottom { padding:8px 8px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  .controls { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:480px; margin:0 auto; }
-  #screenBtn[hidden] ~ #end { grid-column:span 2; }
-  @media (min-aspect-ratio:1/1) { .controls { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; max-width:900px; } #screenBtn[hidden] ~ #end { grid-column:auto; } }
-  .controls button, #music button { background:rgb(30 28 50 / .75); color:#fff; padding:11px 2px; font-size:13px; border:1px solid rgb(255 255 255 / .18); }
-  .controls button.on { background:#fff; color:#1c1b2e; }
-  .controls button.red { background:#dc2626; }
-  #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:460px; margin:0 auto; background:rgb(20 18 38 / .85); border-radius:14px; padding:10px; font-size:14px; }
-  #music button { padding:7px 10px; font-size:14px; }
-  #music label { flex-direction:row; color:#fff; }
-  #music input { padding:0; border:0; background:none; }
   .tile.shared video { object-fit:contain; background:#000; }
+  .bottom { padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:14px; padding:16px 10px 12px; border-radius:32px; background:#14122b; }
+  .controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 4px; }
+  .controls button { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:0; background:none; font-size:13px; line-height:1.2; }
+  .ic { width:48px; height:48px; border-radius:50%; background:#322e5e; display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .controls button.on .ic { background:#ffc23d; color:#14122b; }
+  #end { height:52px; border-radius:26px; font-size:17px; }
+  #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:440px; background:rgb(20 18 43 / .92); border-radius:22px; padding:12px; font-size:14px; }
+  #music button { padding:7px 10px; font-size:14px; background:#322e5e; }
+  #music label { display:flex; }
+  #music input { flex:1; accent-color:#ffc23d; }
+  @media (max-height:700px) { .panel { gap:8px; padding:10px 8px 8px; border-radius:24px; } .controls { gap:6px 4px; } .ic { width:38px; height:38px; } .controls button { font-size:11px; } #end { height:42px; } #music { padding:8px; gap:4px; } }
+  @media (min-aspect-ratio:1/1) { .panel { max-width:980px; flex-direction:row; align-items:center; padding:10px 14px; } .controls { flex:1; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } #end { padding:0 24px; } }
 
   /* two people: friend fills the screen, you sit in a corner */
   #call.duo #tiles { position:absolute; inset:0; display:block; padding:0; }
   #call.duo .tile.big { position:absolute; inset:0; border-radius:0; }
-  #call.duo .tile.big span { top:calc(44px + env(safe-area-inset-top)); bottom:auto; left:12px; }
-  #call.duo .tile.small { position:absolute; z-index:2; right:12px; top:calc(48px + env(safe-area-inset-top)); width:28%; max-width:170px; aspect-ratio:3/4; border:2px solid rgb(255 255 255 / .7); cursor:pointer; }
+  #call.duo .tile.big span { top:calc(14px + env(safe-area-inset-top)); bottom:auto; left:16px; max-width:calc(100% - 170px); padding:0; background:none; font-size:22px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 5px #000; }
+  #call.duo .tile.small { position:absolute; z-index:2; right:16px; top:calc(18px + env(safe-area-inset-top)); width:28%; max-width:170px; aspect-ratio:3/4; border:2px solid #fff; cursor:pointer; }
   @media (min-aspect-ratio:1/1) { #call.duo .tile.small { aspect-ratio:4/3; width:22%; max-width:240px; } }
-  #call.duo .tile.small span { font-size:11px; left:4px; bottom:4px; padding:1px 6px; }
-  #call.duo #callStatus { position:relative; z-index:3; text-shadow:0 1px 4px #000; }
-  #call.duo .bottom { position:absolute; z-index:3; left:0; right:0; bottom:0; background:linear-gradient(transparent, rgb(0 0 0 / .65)); }
+  #call.duo .tile.small span { font-size:11px; left:6px; bottom:6px; padding:1px 6px; }
+  #call.duo #callStatus { position:relative; z-index:3; align-self:flex-start; max-width:calc(100% - 150px); padding:calc(46px + env(safe-area-inset-top)) 16px 0; text-align:left; text-shadow:0 1px 4px #000; pointer-events:none; }
+  #call.duo .bottom { position:absolute; z-index:3; left:0; right:0; bottom:0; }
   #call.duo.clean .bottom, #call.duo.clean #callStatus { display:none; }
-
 
   /* inside the small floating window of the Android app: videos only */
   body.floating .screen, body.floating #pill, body.floating .overlay, body.floating #toast, body.floating #callStatus, body.floating #call .bottom, body.floating #call .tile span, body.floating #call.duo .tile.small { display:none !important; }
   body.floating #call { z-index:50; }
   body.floating #tiles { gap:2px; padding:0; }
 
-  #pill { position:fixed; z-index:9; top:70px; right:12px; background:#15803d; color:#fff; font-weight:600; box-shadow:0 4px 14px rgb(0 0 0 / .3); }
-  #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#26253a; color:#fff; padding:10px 16px; border-radius:12px; width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
+  #pill { position:fixed; z-index:9; top:14px; right:12px; background:#15803d; color:#fff; font-weight:800; box-shadow:0 4px 14px rgb(0 0 0 / .3); }
+  body:has(#pill:not([hidden])) .top .grow { padding-right:136px; }
+  #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#fff; color:#14122b; padding:10px 16px; border-radius:14px; box-shadow:0 4px 20px rgb(0 0 0 / .35); width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
 </style>
 </head>
 <body>
 
 <section id="home" class="screen">
-  <header><div class="grow"><strong>Friends Chat</strong></div></header>
+  <header class="hero">
+    <h1>Friends Chat</h1>
+    <label>Hello, <input id="name" maxlength="30" autocomplete="nickname" placeholder="type your name" aria-label="Your name"></label>
+  </header>
   <div id="homeBody">
-    <div class="card"><label>Your name <input id="name" maxlength="30" autocomplete="nickname" placeholder="Type your name"></label></div>
+    <h2 id="roomsTitle" hidden>Your rooms</h2>
     <div id="rooms"></div>
-    <form class="card" id="joinForm">
+    <form id="joinForm">
       <h2>Join or create a room</h2>
       <p class="muted" id="inviteNote" hidden></p>
       <span class="row"><input id="code" maxlength="30" autocapitalize="none" autocomplete="off" placeholder="Room code" aria-label="Room code"><button type="button" id="newCode">New</button></span>
-      <button class="primary" id="joinBtn">Join room</button>
-      <p class="muted">Friends who use the same room code are together. You can join up to 5 rooms.</p>
+      <button id="joinBtn">Join room</button>
+      <p class="muted">Friends with the same code are together. Up to 5 rooms.</p>
     </form>
   </div>
 </section>
 
 <section id="room" class="screen" hidden>
-  <header>
-    <button id="back" aria-label="Back to rooms">‹</button>
-    <div class="grow"><strong id="title" class="clip"></strong><small id="status" class="clip"></small></div>
-    <button id="invite">Invite</button>
-    <button id="videoBtn" class="green">Video call</button>
+  <header class="top">
+    <div class="row">
+      <button id="back" class="square" aria-label="Back to rooms"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="grow"><h1 id="title" class="clip"></h1><small id="status" class="clip"></small></div>
+    </div>
+    <div class="row"><button id="videoBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>Video call</button><button id="invite">Invite</button></div>
   </header>
   <div id="banner" hidden><span class="grow" id="bannerText"></span><button class="green" id="bannerJoin">Join call</button></div>
   <div id="messages" aria-live="polite"></div>
   <div id="replyBar" hidden><div class="grow"><b id="replyName"></b><span id="replyText" class="clip"></span></div><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div id="emoji" hidden></div>
   <footer class="composer">
-    <button type="button" id="emojiBtn" aria-label="Emoji">😀</button>
-    <button type="button" id="photoBtn" aria-label="Send photo">📷</button>
+    <button type="button" id="emojiBtn" aria-label="Emoji"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9.5v.1M15 9.5v.1"/></svg></button>
+    <button type="button" id="photoBtn" aria-label="Send photo"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg></button>
     <input type="file" id="photo" accept="image/*" hidden>
-    <input type="text" id="text" maxlength="2000" placeholder="Message" autocomplete="off">
-    <button type="button" id="send" class="primary">Send</button>
+    <input type="text" id="text" maxlength="2000" placeholder="Message" aria-label="Message" autocomplete="off">
+    <button type="button" id="send" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4l19 8-19 8 3-8z"/></svg></button>
   </footer>
 </section>
 
@@ -177,29 +201,31 @@
   <div class="bottom">
     <div id="music" hidden>
       <div class="row"><span id="songName" class="grow clip"></span><button id="songPlay">Pause</button><button id="songPick">Change</button><button id="songStop">Stop</button></div>
-      <label class="row">Volume <input type="range" id="volume" class="grow" min="0" max="100" value="40"></label>
+      <label class="row">Volume <input type="range" id="volume" min="0" max="100" value="40"></label>
     </div>
     <input type="file" id="song" accept="audio/*" hidden>
-    <div class="controls">
-      <button id="mic">Mute</button>
-      <button id="cam">Camera off</button>
-      <button id="flip">Flip</button>
-      <button id="mirrorBtn">Mirror: Me</button>
-      <button id="musicBtn">Music</button>
-      <button id="qualityBtn">Video: HD</button>
-      <button id="floatBtn">Float</button>
-      <button id="screenBtn">Share screen</button>
-      <button id="toChat">Chat</button>
-      <button id="end" class="red">End</button>
+    <div class="panel">
+      <div class="controls">
+        <button id="mic"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="lb">Mute</span></button>
+        <button id="cam"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg></span><span class="lb">Camera</span></button>
+        <button id="flip"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></span><span class="lb">Flip</span></button>
+        <button id="mirrorBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z"/></svg></span><span class="lb">Mirror: Me</span></button>
+        <button id="musicBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="lb">Music</span></button>
+        <button id="qualityBtn"><span class="ic">HD</span><span class="lb">Video</span></button>
+        <button id="floatBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="6" height="5" fill="currentColor"/></svg></span><span class="lb">Float</span></button>
+        <button id="screenBtn"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="lb">Share screen</span></button>
+        <button id="toChat"><span class="ic"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-6 5z"/></svg></span><span class="lb">Chat</span></button>
+      </div>
+      <button id="end" class="red">End call</button>
     </div>
   </div>
 </section>
 
-<button id="pill" hidden>📹 Return to call</button>
+<button id="pill" hidden>Return to call</button>
 <div id="sheet" class="overlay" hidden><div></div></div>
 <div id="ring" class="overlay" hidden>
   <div role="alertdialog">
-    <div id="ringIcon">📞</div>
+    <div id="ringIcon"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg></div>
     <strong id="ringName"></strong>
     <p class="muted" id="ringRoom"></p>
     <div class="row"><button id="ringIgnore" class="red">Ignore</button><button id="ringJoin" class="green">Join</button></div>
@@ -225,10 +251,11 @@ const MAX_ROOMS = 5;
 const CAMERA = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
 // For 1, 2, or 3 and more friends: [most bits per second sent to each, short side of the picture].
 const QUALITY = {
-  hd: { label: 'HD', plans: [[1500000, 720], [900000, 540], [500000, 360]] },
-  sd: { label: 'Normal', plans: [[800000, 480], [500000, 360], [300000, 360]] },
-  low: { label: 'Low', plans: [[250000, 270], [180000, 270], [120000, 180]] },
+  hd: { label: 'HD', short: 'HD', plans: [[1500000, 720], [900000, 540], [500000, 360]] },
+  sd: { label: 'Normal', short: 'SD', plans: [[800000, 480], [500000, 360], [300000, 360]] },
+  low: { label: 'Low', short: 'Low', plans: [[250000, 270], [180000, 270], [120000, 180]] },
 };
+const NAME_COLOURS = ['#ffb224', '#7fd4ff', '#c4b5fd', '#86efac', '#fda4af'];
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥'];
 // Mirror: 'me' = only your own front camera view, 'all' = friends see it mirrored too, 'off' = nobody.
 const MIRRORS = { me: 'Me', all: 'All', off: 'Off' };
@@ -1025,7 +1052,7 @@ function renderHome() {
     const calling = othersInCall(R);
     return {
       code: R.code, unread: R.unread, live: calling.length > 0,
-      line: calling.length ? `📹 ${calling.map((m) => m.name).join(', ')} in video call`
+      line: calling.length ? `${calling.map((m) => m.name).join(', ')} in video call`
         : !R.ready ? 'Connecting…' : last ? `${last.uid === uid ? 'You' : last.name}: ${preview(last)}` : 'No messages yet',
       online: R.ready ? R.members.length : 0,
     };
@@ -1033,14 +1060,19 @@ function renderHome() {
   const key = JSON.stringify(data);
   if (key === homeKey) return; // do not rebuild buttons while someone is tapping them
   homeKey = key;
+  $('roomsTitle').hidden = !data.length;
   $('rooms').replaceChildren(...data.map((r) => {
     const row = el('div', 'room');
     row.dataset.code = r.code;
     const open = el('button', 'open');
+    const words = r.code.split('-').filter(Boolean);
+    const initials = (words.length > 1 ? words[0][0] + words[1][0] : r.code.slice(0, 2)).toUpperCase();
+    const info = el('span', 'grow');
     const top = el('span', 'row');
-    top.append(el('strong', 'grow clip', r.code), el('small', 'muted', r.online ? `${r.online} online` : ''));
-    if (r.unread) top.append(el('span', 'badge', String(r.unread)));
-    open.append(top, el('span', r.live ? 'clip live' : 'clip muted', r.line));
+    top.append(el('strong', 'clip', r.code), el('small', 'muted', r.online ? `${r.online} online` : ''));
+    info.append(top, el('span', r.live ? 'clip live' : 'clip muted', r.line));
+    open.append(el('span', 'avatar', initials), info);
+    if (r.unread) open.append(el('span', 'badge', String(r.unread)));
     open.onclick = () => openRoom(r.code);
     const x = el('button', 'x', '✕');
     x.setAttribute('aria-label', `Leave room ${r.code}`);
@@ -1057,7 +1089,14 @@ function messageNode(R, m) {
   const mine = m.uid === uid;
   const node = el('div', mine ? 'msg mine' : 'msg');
   node.dataset.id = m.id;
-  if (!mine) node.append(el('b', '', m.name));
+  const meta = el('div', 'meta');
+  const who = el('b', '', mine ? 'You' : m.name);
+  // each friend keeps the same name colour
+  if (!mine) who.style.color = NAME_COLOURS[[...m.uid].reduce((n, ch) => n + ch.charCodeAt(0), 0) % NAME_COLOURS.length];
+  const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  meta.append(who, ' · ', el('time', '', m.waiting ? 'Sending…' : when));
+  const bubble = el('div', 'bubble');
+  node.append(meta, bubble);
   if (m.reply) {
     const original = R.history.find((x) => x.id === m.reply.id);
     const quote = el('div', 'quote');
@@ -1070,20 +1109,18 @@ function messageNode(R, m) {
       target.classList.add('flash');
       setTimeout(() => target.classList.remove('flash'), 1500);
     };
-    node.append(quote);
+    bubble.append(quote);
   }
-  if (m.deleted) node.append(el('em', '', '🚫 This message was deleted'));
+  if (m.deleted) bubble.append(el('em', '', 'This message was deleted'));
   if (m.img) {
     const img = el('img');
     img.alt = 'Photo';
     const near = isNearBottom();
     img.onload = () => { if (near) scrollDown(); };
     img.src = m.img;
-    node.append(img);
+    bubble.append(img);
   }
-  if (m.text) node.append(el('p', '', m.text));
-  const when = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  node.append(el('time', '', m.waiting ? 'Sending…' : when));
+  if (m.text) bubble.append(el('p', '', m.text));
   const groups = new Map(); // emoji -> who reacted
   for (const [key, r] of Object.entries(m.reacts || {})) if (r.e) groups.set(r.e, [...(groups.get(r.e) || []), { key, name: r.name }]);
   if (groups.size) {
@@ -1123,6 +1160,8 @@ function renderRoom() {
   const R = rooms.get(active);
   $('home').hidden = Boolean(R);
   $('room').hidden = !R;
+  document.body.classList.toggle('in-room', Boolean(R));
+  document.querySelector('meta[name=theme-color]').content = R ? '#101014' : '#4338ca';
   if (!R) return;
   if (!document.hidden && !(call?.show && call.stream)) R.unread = 0;
   const others = R.members.filter((m) => m.id !== R.me.id);
@@ -1133,7 +1172,7 @@ function renderRoom() {
       : others.length ? `Online: you, ${others.map((m) => m.name).join(', ')}` : 'Only you are here';
   const calling = othersInCall(R);
   $('banner').hidden = !calling.length || call?.R === R;
-  $('bannerText').textContent = `📹 ${calling.map((m) => m.name).join(', ')} in video call`;
+  $('bannerText').textContent = `${calling.map((m) => m.name).join(', ')} in video call`;
   $('videoBtn').disabled = !R.ready;
   $('replyBar').hidden = !R.reply;
   if (R.reply) {
@@ -1171,6 +1210,7 @@ function drawTile(id, stream, label, camOn, mirror, screen) {
   t.lastChild.textContent = label;
   t.className = `tile${camOn ? '' : ' off'}${mirror ? ' mirror' : ''}${screen ? ' shared' : ''}`;
 }
+const setLabel = (id, text) => { $(id).lastElementChild.textContent = text; };
 function renderCall() {
   const c = call?.stream ? call : null;
   $('call').hidden = !c?.show;
@@ -1203,9 +1243,9 @@ function renderCall() {
   if (c.music && !c.music.audio.paused) songs.unshift(`🎵 You: ${c.music.name}`);
   const count = shown.length > 1 ? `${shown.length} people in call` : 'Waiting for friends to join the call…';
   $('callStatus').textContent = songs.length ? songs.join(' · ') : count;
-  $('mic').textContent = c.micOn ? 'Mute' : 'Unmute';
+  setLabel('mic', c.micOn ? 'Mute' : 'Unmute');
   $('mic').classList.toggle('on', !c.micOn);
-  $('cam').textContent = c.camOn ? 'Camera off' : 'Camera on';
+  setLabel('cam', c.camOn ? 'Camera' : 'Camera off');
   $('cam').classList.toggle('on', !c.camOn);
   $('cam').disabled = $('flip').disabled = c.noCamera || Boolean(c.screen);
   $('musicBtn').classList.toggle('on', Boolean(c.music));
@@ -1216,12 +1256,13 @@ function renderCall() {
   }
   const chosen = floatingChoice();
   for (const t of tiles.values()) t.firstChild.autoPictureInPicture = t.firstChild === chosen;
-  $('qualityBtn').textContent = `Video: ${QUALITY[c.quality].label}`;
+  $('qualityBtn').firstElementChild.textContent = QUALITY[c.quality].short;
+  $('qualityBtn').setAttribute('aria-label', `Video quality: ${QUALITY[c.quality].label}`);
   tune(c);
   $('screenBtn').hidden = !canShareScreen;
-  $('screenBtn').textContent = c.screen ? 'Stop sharing' : 'Share screen';
+  setLabel('screenBtn', c.screen ? 'Stop sharing' : 'Share screen');
   $('screenBtn').classList.toggle('on', Boolean(c.screen));
-  $('mirrorBtn').textContent = `Mirror: ${MIRRORS[c.mirror]}`;
+  setLabel('mirrorBtn', `Mirror: ${MIRRORS[c.mirror]}`);
   $('mirrorBtn').disabled = c.noCamera || Boolean(c.screen);
 }
 function renderRing() {
