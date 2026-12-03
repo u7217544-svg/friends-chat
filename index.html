@@ -12,7 +12,7 @@
 <style>
   /* home is light violet (design E), chat is night (design B), call is design F */
   :root { --bg:#f3f1ff; --panel:#fff; --text:#1d1a3d; --muted:#5d5a7a; --accent:#4338ca; }
-  #room, #sheet, #menu, #ring, #viewer, #stylePage, #recorder { --bg:#17171d; --panel:#1e1e26; --text:#f4f4f6; --muted:#b4b4c2; --accent:#ffb224; --line:#2c2c35; --edge:#3a3a45; --onaccent:#17120a; font-family:'Space Grotesk', system-ui, sans-serif; color:var(--text); color-scheme:dark; }
+  #room, #sheet, #menu, #ring, #viewer, #stylePage, #recorder, #whoPage { --bg:#17171d; --panel:#1e1e26; --text:#f4f4f6; --muted:#b4b4c2; --accent:#ffb224; --line:#2c2c35; --edge:#3a3a45; --onaccent:#17120a; font-family:'Space Grotesk', system-ui, sans-serif; color:var(--text); color-scheme:dark; }
   * { box-sizing:border-box; margin:0; padding:0; }
   [hidden] { display:none !important; }
   html, body { height:100%; }
@@ -27,6 +27,17 @@
   .green { background:#15803d; color:#fff; font-weight:700; }
   .grow { flex:1; min-width:0; }
   .muted { color:var(--muted); font-size:14px; }
+  #room .top .grow { cursor:pointer; }
+  #whoList { display:flex; flex-direction:column; gap:8px; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
+  #whoList h3 { font-size:14px; color:var(--muted); margin:14px 0 2px; }
+  .person { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; background:var(--panel); }
+  .person .face { width:46px; height:46px; font-size:18px; }
+  .person .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .person .info strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .person .badge { flex:none; font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; background:var(--btn,#2c2c35); }
+  .person .badge.live { background:#16a34a; color:#fff; }
+  .person .dot { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; background:#22c55e; }
+  .person.off { opacity:.7; } .person.off .dot { background:#8b8b99; }
   .clip { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row { display:flex; gap:8px; align-items:center; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -305,7 +316,7 @@
   <header class="top">
     <div class="row">
       <button id="back" class="square" aria-label="Back to rooms"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="grow"><h1 id="title" class="clip"></h1><small id="status" class="clip"></small></div>
+      <div class="grow" id="whoBtn" role="button" tabindex="0" aria-label="See who is in this room"><h1 id="title" class="clip"></h1><small id="status" class="clip"></small></div>
       <button id="moreRoom" class="square" aria-label="Invite and chat style"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
       <button id="videoBtn" aria-label="Start video call"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg></button>
     </div>
@@ -367,6 +378,11 @@
     <button id="viewReply"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1"/></svg>Reply</button>
     <button id="viewMore" aria-label="React or delete"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
   </footer>
+</section>
+
+<section id="whoPage" class="page" hidden role="dialog" aria-label="Who is here">
+  <header class="pageHead"><button id="whoBack" class="square" aria-label="Back to chat"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="whoTitle">Who is here</h2></header>
+  <div id="whoList"></div>
 </section>
 
 <section id="stylePage" class="page" hidden role="dialog" aria-label="Chat style">
@@ -734,7 +750,16 @@ const othersInCall = (R) => R.members.filter((m) => m.inCall && m.id !== R.me.id
 function setMembers(R, list) {
   if (!Array.isArray(list)) return;
   if (othersInCall(R).length) R.lastCallAt = Date.now();
+  const before = new Map(R.members.map((m) => [m.id, m]));
   R.members = list.filter((m) => m && typeof m.id === 'string');
+  R.joinedAt ||= new Map();
+  for (const m of R.members) if (!R.joinedAt.has(m.id)) R.joinedAt.set(m.id, { at: Date.now(), early: !R.synced });
+  if (R.synced) {
+    for (const m of R.members) if (!before.has(m.id) && m.id !== R.me.id) toast(`${m.name} joined room ${R.code}`);
+    for (const [id, m] of before) if (id !== R.me.id && !R.members.some((x) => x.id === id)) { R.joinedAt.delete(id); toast(`${m.name} left room ${R.code}`); }
+  }
+  R.synced = true;
+  if (page === 'whoPage' && active === R.code) renderWho();
   for (const m of R.members) if (m.inCall) R.lastInCall.set(m.id, Date.now());
   rememberPeople(R.members);
   watchCall(R);
@@ -1511,6 +1536,46 @@ function renderJump(R) {
   $('jump').lastElementChild.textContent = R.below ? `${R.below} new` : '';
   $('jump').setAttribute('aria-label', R.below ? `Go to newest message, ${R.below} new` : 'Go to newest message');
 }
+function renderWho() {
+  const R = rooms.get(active);
+  if (!R) return;
+  const list = $('whoList');
+  const person = (name, id, profile, status, badge, live, off) => {
+    const row = el('div', off ? 'person off' : 'person');
+    const info = el('div', 'info');
+    const line = el('span', 'muted');
+    line.append(el('span', 'dot'), status);
+    info.append(el('strong', '', name), line);
+    const b = el('span', live ? 'badge live' : 'badge', badge);
+    row.append(paintFace(el('span', 'face'), profile, name, id), info, ...(badge ? [b] : []));
+    return row;
+  };
+  const kids = [];
+  const mine = R.members.find((m) => m.id === R.me.id);
+  $('whoTitle').textContent = `Who is here (${R.members.length || 1})`;
+  kids.push(el('h3', '', 'Online now'));
+  const seen = new Set();
+  const all = mine ? R.members : [{ id: R.me.id, uid, name: String(store.get('fc-name', '') || 'Me'), inCall: false }, ...R.members];
+  for (const m of all) {
+    const me = m.id === R.me.id;
+    seen.add(m.uid || uid);
+    const j = R.joinedAt?.get(m.id);
+    const when = me ? 'You' : j ? (j.early ? 'Was here when you came' : `Joined ${timeOf(j.at)}`) : 'Online';
+    const about = me ? myProfile.about : profileOf(m.uid).about;
+    kids.push(person(me ? `${m.name} (you)` : m.name, m.uid || uid, me ? myProfile : profileOf(m.uid), about ? `${when} · ${about}` : when, m.inCall ? '📹 In call' : '', m.inCall, false));
+  }
+  const away = new Map();
+  for (const x of allMessages(R)) if (x.uid && !seen.has(x.uid) && !x.deleted) away.set(x.uid, x);
+  if (away.size) {
+    kids.push(el('h3', '', 'Not online now'));
+    for (const [id, x] of away) kids.push(person(x.name, id, profileOf(id), `Last message ${new Date(x.at).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${timeOf(x.at)}`, '', false, true));
+  }
+  if (!away.size && all.length < 2) kids.push(el('p', 'muted', 'Nobody else is here yet. Share the room code with your friends.'));
+  list.replaceChildren(...kids);
+}
+$('whoBtn').onclick = () => { if (!rooms.get(active)) return; renderWho(); openPage('whoPage'); };
+$('whoBtn').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('whoBtn').click(); } };
+$('whoBack').onclick = closePage;
 function renderRoom() {
   const R = rooms.get(active);
   $('home').hidden = Boolean(R);
@@ -2022,7 +2087,7 @@ function styleVars(node, x) {
   node.style.colorScheme = l.scheme;
 }
 function applyStyle() {
-  for (const id of ['room', 'sheet', 'menu', 'ring', 'recorder']) styleVars($(id), chatStyle);
+  for (const id of ['room', 'sheet', 'menu', 'ring', 'recorder', 'whoPage']) styleVars($(id), chatStyle);
   document.documentElement.style.setProperty('--room-bg', LOOKS[chatStyle.look].room);
   const c = CALLS[chatStyle.callLook];
   for (const [key, value] of [['--c-bg', c.bg], ['--c-tile', c.tile], ['--c-btn', c.btn]]) $('call').style.setProperty(key, value);
