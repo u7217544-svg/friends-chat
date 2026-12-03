@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&family=Poppins:wght@400;600;700&family=Fredoka:wght@400;500;600&family=Outfit:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <style>
   /* home is light violet (design E), chat is night (design B), call is design F */
   :root { --bg:#f3f1ff; --panel:#fff; --text:#1d1a3d; --muted:#5d5a7a; --accent:#4338ca; }
@@ -17,7 +17,7 @@
   [hidden] { display:none !important; }
   html, body { height:100%; }
   body { font:16px/1.45 Nunito, system-ui, sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
-  body.in-room { background:#101014; }
+  body.in-room { background:var(--room-bg,#101014); }
   button, input { font:inherit; color:inherit; }
   button { cursor:pointer; border:0; border-radius:14px; background:var(--panel); padding:10px 16px; }
   button:disabled { opacity:.5; }
@@ -60,7 +60,7 @@
   #joinBtn { height:52px; border-radius:26px; background:#4338ca; color:#fff; font-weight:800; }
 
   /* chat */
-  #room { background:#101014; }
+  #room { background:var(--room-bg,#101014); }
   .top { padding:calc(14px + env(safe-area-inset-top)) 16px 12px; border-bottom:1px solid var(--line); }
   .top .row { gap:10px; }
   .top h1 { font-size:20px; font-weight:700; line-height:1.25; }
@@ -70,10 +70,10 @@
   #videoBtn { flex:none; width:48px; height:48px; padding:0; border-radius:12px; background:var(--accent); color:var(--onaccent); display:flex; align-items:center; justify-content:center; }
   #banner { display:flex; gap:8px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
   #messages { flex:1; min-height:0; overflow-y:auto; padding:16px 12px; display:flex; flex-direction:column; gap:12px; }
-  .wall-dots { background:radial-gradient(#3a3a45 1.5px, transparent 1.6px) 0 0 / 22px 22px, #101014; }
-  .wall-lines { background:repeating-linear-gradient(45deg, #101014 0 14px, #191920 14px 28px); }
-  .day, .callLine { align-self:center; flex:none; background:#1e1e26; border-radius:12px; font-size:12px; color:var(--muted); padding:4px 14px; }
-  .callLine { display:flex; align-items:center; gap:10px; border:1px solid var(--edge); background:#101014; color:var(--text); font-size:14px; padding:9px 14px; }
+  .wall-dots { background:radial-gradient(var(--dot,#3a3a45) 1.5px, transparent 1.6px) 0 0 / 22px 22px, var(--room-bg,#101014); }
+  .wall-lines { background:repeating-linear-gradient(45deg, var(--room-bg,#101014) 0 14px, var(--wall2,#191920) 14px 28px); }
+  .day, .callLine { align-self:center; flex:none; background:var(--panel); border-radius:12px; font-size:12px; color:var(--muted); padding:4px 14px; }
+  .callLine { display:flex; align-items:center; gap:10px; border:1px solid var(--edge); background:var(--room-bg,#101014); color:var(--text); font-size:14px; padding:9px 14px; }
   .callLine svg { color:#86efac; }
   .callLine.missed svg { color:#ff8a8a; }
   .msg { align-self:flex-start; max-width:88%; flex:none; display:flex; align-items:flex-end; gap:8px; cursor:pointer; touch-action:pan-y; }
@@ -92,11 +92,11 @@
   .bubble p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--msg-size, 16px); }
   .bubble img { display:block; max-width:100%; max-height:320px; border-radius:8px; }
   .bubble em { opacity:.75; }
-  .quote { background:#2c2c35; border-radius:8px; padding:5px 10px; font-size:calc(var(--msg-size, 16px) - 3px); overflow-wrap:anywhere; cursor:pointer; }
+  .quote { background:var(--btn,#2c2c35); border-radius:8px; padding:5px 10px; font-size:calc(var(--msg-size, 16px) - 3px); overflow-wrap:anywhere; cursor:pointer; }
   .quote b { display:block; color:var(--accent); }
   .mine .quote { background:var(--mine-quote, #ffd480); }
   .mine .quote b { color:var(--mine-text, var(--onaccent)); }
-  .msg.flash .bubble { outline:3px solid #fff; }
+  .msg.flash .bubble { outline:3px solid var(--text); }
   .reacts { display:flex; flex-wrap:wrap; gap:6px; }
   .reacts button { min-height:36px; padding:0 12px; background:var(--panel); border:1px solid var(--edge); border-radius:12px; font-size:15px; }
   .reacts button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
@@ -141,22 +141,31 @@
   .choices { display:flex; flex-direction:column; gap:22px; padding:22px 16px calc(20px + env(safe-area-inset-bottom)); }
   .choices h3 { font-size:16px; margin-bottom:10px; }
   .choices .row { gap:10px; }
-  #colourPick button { width:52px; height:52px; padding:0; border:4px solid transparent; border-radius:50%; font-size:22px; font-weight:700; }
-  #colourPick button[aria-pressed=true] { border-color:#fff; }
-  #wallPick button, #sizePick button { flex:1; border:1px solid var(--edge); border-radius:14px; background-color:#101014; }
+  #colourPick { flex-wrap:wrap; }
+  #colourPick button { width:46px; height:46px; padding:0; border:4px solid transparent; border-radius:50%; font-size:22px; font-weight:700; }
+  #colourPick button[aria-pressed=true] { border-color:var(--text); }
+  #wallPick button, #sizePick button { flex:1; border:1px solid var(--edge); border-radius:14px; background-color:var(--room-bg,#101014); }
   #wallPick button { height:76px; }
   #sizePick button { height:52px; }
-  #wallPick button[aria-pressed=true], #sizePick button[aria-pressed=true] { border:3px solid #fff; }
+  #wallPick button[aria-pressed=true], #sizePick button[aria-pressed=true], #lookPick button[aria-pressed=true], #callPick button[aria-pressed=true] { border:3px solid var(--text); }
+  #lookPick { flex-wrap:wrap; }
+  #lookPick button, #callPick button { flex:1 1 40%; min-height:58px; border:1px solid var(--edge); border-radius:14px; font-weight:700; }
   #styleSave { min-height:52px; background:var(--accent); color:var(--onaccent); font-weight:700; }
   .bubble audio { width:230px; max-width:100%; }
   .bubble video.clip { max-width:100%; max-height:320px; border-radius:8px; background:#000; }
-  #recorder { --bg:#101014; }
   #recModes { padding:0 16px; }
   #recModes button { flex:1; height:48px; border:1px solid var(--edge); border-radius:12px; background:none; }
-  #recModes button[aria-pressed=true] { border:3px solid #fff; }
+  #recModes button[aria-pressed=true] { border:3px solid var(--text); }
   #recStage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:16px; }
   #recView { max-width:100%; max-height:100%; border-radius:20px; background:#000; transform:scaleX(-1); }
   #recMic { width:140px; height:140px; border-radius:50%; background:var(--panel); color:var(--accent); display:flex; align-items:center; justify-content:center; }
+  #recWave { display:flex; align-items:center; gap:5px; height:140px; }
+  #recWave span { width:7px; height:30px; border-radius:4px; background:var(--accent); animation:wave 1s ease-in-out infinite; }
+  @keyframes wave { 0%,100% { transform:scaleY(.35); } 50% { transform:scaleY(1.6); } }
+  @keyframes blink { 50% { opacity:.25; } }
+  #recorder.going #recTime { font-size:40px; }
+  #recorder.going #recTime::before { content:''; display:inline-block; width:12px; height:12px; margin-right:12px; border-radius:50%; background:#e5484d; animation:blink 1s infinite; }
+  @media (prefers-reduced-motion:reduce) { #recWave span, #recorder.going #recTime::before { animation:none; } }
   #recTime { text-align:center; font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; padding:6px; }
   .recFoot { display:flex; flex-direction:column; gap:10px; padding:10px 16px calc(18px + env(safe-area-inset-bottom)); }
   .recFoot button { height:56px; border-radius:14px; font-weight:700; }
@@ -182,7 +191,7 @@
   .overlay { position:fixed; inset:0; z-index:30; background:rgb(5 5 10 / .65); display:flex; justify-content:center; }
   #sheet, #menu { align-items:flex-end; }
   #sheet > div, #menu > div { width:min(500px,100%); background:var(--panel); border-radius:20px 20px 0 0; padding:14px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; }
-  #sheet button, #menu button { background:#2c2c35; min-height:48px; }
+  #sheet button, #menu button { background:var(--btn,#2c2c35); min-height:48px; }
   #sheet .card { display:flex; flex-direction:column; align-items:center; gap:8px; padding:6px; text-align:center; }
   #sheet .card .face { width:112px; height:112px; font-size:46px; }
   #sheet button.red { background:#c81e1e; }
@@ -197,18 +206,18 @@
   #ring button { flex:1; padding:14px; }
 
   /* call */
-  #call { position:fixed; inset:0; z-index:10; background:#14122b; color:#fff; display:flex; flex-direction:column; }
+  #call { position:fixed; inset:0; z-index:10; background:var(--c-bg,#14122b); color:#fff; display:flex; flex-direction:column; }
   #callTop { display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; }
   #callRoom { font-size:18px; font-weight:800; }
   #callStatus { font-size:14px; }
-  #timer { flex:none; display:flex; align-items:center; gap:7px; padding:6px 13px; border-radius:18px; background:#322e5e; font-weight:800; font-variant-numeric:tabular-nums; }
+  #timer { flex:none; display:flex; align-items:center; gap:7px; padding:6px 13px; border-radius:18px; background:var(--c-btn,#322e5e); font-weight:800; font-variant-numeric:tabular-nums; }
   #timer::before { content:''; width:10px; height:10px; border-radius:50%; background:#ff6b6b; }
   #tiles { flex:1; min-height:0; display:grid; gap:6px; padding:0 6px; grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); }
   #tiles.many { grid-template-columns:1fr 1fr; }
   #tiles.three { grid-template-rows:minmax(0,1.5fr) minmax(0,1fr); }
   #tiles.three .tile.wide { order:-1; grid-column:1 / -1; }
   #tiles.three .tile.me { order:1; }
-  .tile { position:relative; background:#28254a; border-radius:20px; overflow:hidden; min-height:0; }
+  .tile { position:relative; background:var(--c-tile,#28254a); border-radius:20px; overflow:hidden; min-height:0; }
   .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .tile.mirror video { transform:scaleX(-1); }
   .tile span.label { position:absolute; left:8px; bottom:8px; background:rgb(0 0 0 / .65); padding:3px 10px; border-radius:10px; font-size:13px; max-width:calc(100% - 16px); }
@@ -217,7 +226,7 @@
   .tile.off video { opacity:0; }
   .tile.shared video { object-fit:contain; background:#000; }
   .tile[data-talking]::after { content:''; position:absolute; inset:0; border:4px solid #ffc23d; border-radius:inherit; pointer-events:none; }
-  .tile[data-talking] span.label { background:#ffc23d; color:#14122b; font-weight:800; }
+  .tile[data-talking] span.label { background:#ffc23d; color:var(--c-bg,#14122b); font-weight:800; }
   .tile[data-talking] span.label::after { content:attr(data-say); }
   #fx { position:absolute; z-index:4; inset:0; pointer-events:none; overflow:hidden; }
   .float { position:absolute; bottom:30%; display:flex; flex-direction:column; align-items:center; font-size:44px; line-height:1.1; animation:rise 2.8s ease-out forwards; }
@@ -225,20 +234,20 @@
   @keyframes rise { 0% { transform:translateY(0) scale(.6); opacity:0; } 15% { opacity:1; transform:translateY(-6vh) scale(1.1); } 100% { transform:translateY(-45vh) scale(1); opacity:0; } }
   .bottom { padding:8px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:8px; }
   #cheers { width:100%; max-width:440px; display:flex; justify-content:space-between; padding:6px 12px; border-radius:30px; background:rgb(40 37 74 / .92); }
-  #cheers button { width:46px; height:46px; padding:0; border-radius:50%; background:#322e5e; font-size:23px; }
-  .panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:12px; padding:10px 12px; border-radius:32px; background:#14122b; }
+  #cheers button { width:46px; height:46px; padding:0; border-radius:50%; background:var(--c-btn,#322e5e); font-size:23px; }
+  .panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:12px; padding:10px 12px; border-radius:32px; background:var(--c-bg,#14122b); }
   .controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 4px; padding-top:6px; }
   .controls button { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:0; background:none; font-size:13px; line-height:1.2; }
-  .ic { width:48px; height:48px; border-radius:50%; background:#322e5e; display:flex; align-items:center; justify-content:center; font-weight:800; }
-  .controls button.on .ic { background:#ffc23d; color:#14122b; }
+  .ic { width:48px; height:48px; border-radius:50%; background:var(--c-btn,#322e5e); display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .controls button.on .ic { background:#ffc23d; color:var(--c-bg,#14122b); }
   .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .round { flex:none; width:56px; height:56px; padding:0; border-radius:50%; background:#322e5e; display:flex; align-items:center; justify-content:center; }
-  .round.on { background:#ffc23d; color:#14122b; }
+  .round { flex:none; width:56px; height:56px; padding:0; border-radius:50%; background:var(--c-btn,#322e5e); display:flex; align-items:center; justify-content:center; }
+  .round.on { background:#ffc23d; color:var(--c-bg,#14122b); }
   .round .slash { display:none; }
   .round.on .slash { display:inline; }
   #end { flex:1; max-width:150px; height:56px; border-radius:28px; font-size:17px; }
   #music { display:flex; flex-direction:column; gap:8px; width:100%; max-width:440px; background:rgb(20 18 43 / .92); border-radius:22px; padding:12px; font-size:14px; }
-  #music button { padding:7px 10px; font-size:14px; background:#322e5e; }
+  #music button { padding:7px 10px; font-size:14px; background:var(--c-btn,#322e5e); }
   #music label { display:flex; }
   #music input { flex:1; accent-color:#ffc23d; }
   @media (max-height:700px) { .bottom { gap:6px; } .panel { gap:6px; padding:8px; border-radius:26px; } .controls { gap:6px 4px; padding-top:0; } .ic { width:38px; height:38px; } .controls button { font-size:11px; } .round { width:46px; height:46px; } #end { height:46px; } #cheers { padding:4px 10px; } #cheers button { width:36px; height:36px; font-size:19px; } #music { padding:8px; gap:4px; } #music:not([hidden]) ~ #cheers { display:none; } }
@@ -266,7 +275,7 @@
 
   #pill { position:fixed; z-index:9; top:14px; right:12px; background:#15803d; color:#fff; font-weight:800; box-shadow:0 4px 14px rgb(0 0 0 / .3); }
   body.in-room #pill { top:calc(82px + env(safe-area-inset-top)); }
-  #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#fff; color:#14122b; padding:10px 16px; border-radius:14px; box-shadow:0 4px 20px rgb(0 0 0 / .35); width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
+  #toast { position:fixed; z-index:40; left:50%; bottom:90px; transform:translateX(-50%); background:#fff; color:var(--c-bg,#14122b); padding:10px 16px; border-radius:14px; box-shadow:0 4px 20px rgb(0 0 0 / .35); width:max-content; max-width:calc(100% - 32px); text-align:center; font-size:14px; }
 </style>
 </head>
 <body>
@@ -364,9 +373,11 @@
   <header class="pageHead"><button id="styleBack" class="square" aria-label="Back to chat"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Chat style</h2></header>
   <div id="preview"><div class="bubble"><p>This is how it looks</p></div><div class="bubble yours"><p>I like it!</p></div></div>
   <div class="choices">
+    <div><h3>Look</h3><div class="row" id="lookPick"></div></div>
     <div><h3>My message colour</h3><div class="row" id="colourPick"></div></div>
     <div><h3>Wallpaper</h3><div class="row" id="wallPick"></div></div>
     <div><h3>Text size</h3><div class="row" id="sizePick"></div></div>
+    <div><h3>Call look</h3><div class="row" id="callPick"></div></div>
     <button id="styleSave">Save</button>
   </div>
 </section>
@@ -387,7 +398,7 @@
 <section id="recorder" class="page" hidden role="dialog" aria-label="Record a message">
   <header class="pageHead"><button id="recClose" class="square" aria-label="Close"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Voice or video message</h2></header>
   <div class="row" id="recModes"><button id="recVoice" aria-pressed="true">Voice</button><button id="recVideo" aria-pressed="false">Video</button></div>
-  <div id="recStage"><video id="recView" muted playsinline autoplay hidden></video><div id="recMic"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div>
+  <div id="recStage"><video id="recView" muted playsinline autoplay hidden></video><div id="recMic"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><div id="recWave" hidden aria-hidden="true"></div></div>
   <div id="recTime" role="timer"></div>
   <div class="recFoot"><button id="recGo">Start recording</button><button id="recCancel">Cancel</button></div>
 </section>
@@ -1505,7 +1516,7 @@ function renderRoom() {
   $('home').hidden = Boolean(R);
   $('room').hidden = !R;
   document.body.classList.toggle('in-room', Boolean(R));
-  document.querySelector('meta[name=theme-color]').content = R ? '#101014' : '#4338ca';
+  document.querySelector('meta[name=theme-color]').content = R ? LOOKS[chatStyle.look].room : '#4338ca';
   if (!R) return;
   if (!document.hidden && !(call?.show && call.stream)) R.unread = 0;
   const others = R.members.filter((m) => m.id !== R.me.id);
@@ -1880,13 +1891,16 @@ function releaseRecorder() {
   Object.assign(rec, { stream: null, mr: null, chunks: [], timer: 0 });
   $('recView').srcObject = null;
 }
+$('recWave').replaceChildren(...Array.from({ length: 18 }, (_, i) => { const b = el('span'); b.style.animationDelay = `${(i * 0.09).toFixed(2)}s`; return b; }));
 function renderRecorder() {
   const going = Boolean(rec.mr);
   $('recVoice').setAttribute('aria-pressed', String(rec.kind === 'voice'));
   $('recVideo').setAttribute('aria-pressed', String(rec.kind === 'video'));
   $('recVoice').disabled = $('recVideo').disabled = going;
   $('recView').hidden = rec.kind !== 'video';
-  $('recMic').hidden = rec.kind === 'video';
+  $('recorder').classList.toggle('going', going);
+  $('recMic').hidden = rec.kind === 'video' || going;
+  $('recWave').hidden = rec.kind === 'video' || !going;
   $('recGo').textContent = going ? 'Stop and send' : 'Start recording';
   $('recGo').classList.toggle('red', going);
   $('recGo').disabled = rec.busy;
@@ -1977,9 +1991,21 @@ $('recGo').onclick = () => (rec.mr ? stopRecording(true) : startRecording());
 $('recCancel').onclick = $('recClose').onclick = closePage;
 
 /* ---------- chat style ---------- */
+const LOOKS = {
+  night: { name: 'Night', scheme: 'dark', font: "'Space Grotesk', system-ui, sans-serif", bg: '#17171d', panel: '#1e1e26', text: '#f4f4f6', muted: '#b4b4c2', accent: '#ffb224', onaccent: '#17120a', line: '#2c2c35', edge: '#3a3a45', btn: '#2c2c35', dot: '#3a3a45', room: '#101014', wall2: '#191920' },
+  neon: { name: 'Neon party', scheme: 'dark', font: "'Poppins', system-ui, sans-serif", bg: '#1d0f40', panel: '#2a1757', text: '#f6f0ff', muted: '#cbb8ee', accent: '#ff3d9a', onaccent: '#14052e', line: '#5b34a8', edge: '#5b34a8', btn: '#3a2070', dot: '#3a2070', room: '#12082a', wall2: '#1a0d3a' },
+  candy: { name: 'Candy', scheme: 'light', font: "'Fredoka', system-ui, sans-serif", bg: '#ffffff', panel: '#ffffff', text: '#3a0a22', muted: '#7a3b58', accent: '#ff8fb8', onaccent: '#3a0a22', line: '#ffd0e2', edge: '#ffc2d9', btn: '#ffe3ee', dot: '#ffc2d9', room: '#fff4f8', wall2: '#ffeaf2' },
+  ember: { name: 'Ember', scheme: 'dark', font: "'Outfit', system-ui, sans-serif", bg: '#2a1a14', panel: '#33211b', text: '#fff1e8', muted: '#e6c9b8', accent: '#ff7a45', onaccent: '#1c0d06', line: '#4a3027', edge: '#5a3a2e', btn: '#4a3027', dot: '#4a3027', room: '#1c1210', wall2: '#24170f' },
+};
+const CALLS = {
+  violet: { name: 'Violet', bg: '#14122b', tile: '#28254a', btn: '#322e5e' },
+  slate: { name: 'Slate (group)', bg: '#0f172a', tile: '#1e293b', btn: '#26324d' },
+};
 function cleanStyle(x) {
   return {
-    color: x && Object.hasOwn(BUBBLES, x.color) ? x.color : 'amber',
+    look: x && Object.hasOwn(LOOKS, x.look) ? x.look : 'night',
+    callLook: x && Object.hasOwn(CALLS, x.callLook) ? x.callLook : 'violet',
+    color: x && (x.color === 'auto' || Object.hasOwn(BUBBLES, x.color)) ? x.color : 'auto',
     wall: x && Object.hasOwn(WALLS, x.wall) ? x.wall : 'plain',
     size: x && Object.hasOwn(SIZES, x.size) ? x.size : 'normal',
   };
@@ -1987,12 +2013,22 @@ function cleanStyle(x) {
 let chatStyle = cleanStyle(store.get('fc-style', null));
 let draft = null; // choices on the style page, not saved yet
 function styleVars(node, x) {
-  const b = BUBBLES[x.color];
-  for (const [key, value] of [['--mine-bg', b.bg], ['--mine-text', b.text], ['--mine-quote', b.quote], ['--msg-size', `${SIZES[x.size][1]}px`]]) node.style.setProperty(key, value);
+  const l = LOOKS[x.look];
+  const b = x.color === 'auto' ? { bg: l.accent, text: l.onaccent, quote: 'rgb(0 0 0 / .2)' } : BUBBLES[x.color];
+  const vars = [['--bg', l.bg], ['--panel', l.panel], ['--text', l.text], ['--muted', l.muted], ['--accent', l.accent], ['--onaccent', l.onaccent], ['--line', l.line], ['--edge', l.edge], ['--btn', l.btn], ['--dot', l.dot], ['--room-bg', l.room], ['--wall2', l.wall2],
+    ['--mine-bg', b.bg], ['--mine-text', b.text], ['--mine-quote', b.quote], ['--msg-size', `${SIZES[x.size][1]}px`]];
+  for (const [key, value] of vars) node.style.setProperty(key, value);
+  node.style.fontFamily = l.font;
+  node.style.colorScheme = l.scheme;
 }
 function applyStyle() {
-  styleVars($('room'), chatStyle);
+  for (const id of ['room', 'sheet', 'menu', 'ring', 'recorder']) styleVars($(id), chatStyle);
+  document.documentElement.style.setProperty('--room-bg', LOOKS[chatStyle.look].room);
+  const c = CALLS[chatStyle.callLook];
+  for (const [key, value] of [['--c-bg', c.bg], ['--c-tile', c.tile], ['--c-btn', c.btn]]) $('call').style.setProperty(key, value);
   $('messages').className = `wall-${chatStyle.wall}`;
+  const theme = document.querySelector('meta[name=theme-color]');
+  if (theme && $('room') && !$('room').hidden) theme.content = LOOKS[chatStyle.look].room;
 }
 function renderStyle() {
   styleVars($('stylePage'), draft);
@@ -2005,7 +2041,23 @@ function renderStyle() {
     b.onclick = () => { draft[field] = key; renderStyle(); };
     return b;
   };
-  $('colourPick').replaceChildren(...Object.entries(BUBBLES).map(([key, x]) => {
+  $('lookPick').replaceChildren(...Object.entries(LOOKS).map(([key, l]) => {
+    const b = choice('look', key, l.name);
+    b.style.background = l.room;
+    b.style.color = l.text;
+    b.style.borderColor = l.accent;
+    return b;
+  }));
+  $('callPick').replaceChildren(...Object.entries(CALLS).map(([key, c]) => {
+    const b = choice('callLook', key, c.name);
+    b.style.background = c.bg;
+    b.style.color = '#fff';
+    return b;
+  }));
+  const auto = choice('color', 'auto', draft.color === 'auto' ? '✓' : 'A', 'Match look');
+  auto.style.background = LOOKS[draft.look].accent;
+  auto.style.color = LOOKS[draft.look].onaccent;
+  $('colourPick').replaceChildren(auto, ...Object.entries(BUBBLES).map(([key, x]) => {
     const b = choice('color', key, draft.color === key ? '✓' : '', x.name);
     b.style.background = x.bg;
     b.style.color = x.text;
