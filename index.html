@@ -28,6 +28,9 @@
   .grow { flex:1; min-width:0; }
   .muted { color:var(--muted); font-size:14px; }
   #room .top .grow { cursor:pointer; }
+  .meta .seen { margin-left:8px; font-weight:700; color:#22c55e; }
+  .check { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:15px; }
+  .check input { width:22px; height:22px; flex:none; }
   #whoList { display:flex; flex-direction:column; gap:8px; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   #whoList h3 { font-size:14px; color:var(--muted); margin:14px 0 2px; }
   .person { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; background:var(--panel); }
@@ -405,7 +408,7 @@
     <button id="photoRemove" hidden>Remove photo</button>
   </header>
   <div class="cards">
-    <div class="card"><label for="pname">My name</label><input id="pname" maxlength="30" autocomplete="nickname"><label for="about">My status</label><input id="about" maxlength="40" placeholder="Free to talk"><input type="file" id="myPhoto" accept="image/*" hidden></div>
+    <div class="card"><label for="pname">My name</label><input id="pname" maxlength="30" autocomplete="nickname"><label for="about">My status</label><input id="about" maxlength="40" placeholder="Free to talk"><label class="check"><input type="checkbox" id="seenOn"> Let friends see when I have read their messages</label><input type="file" id="myPhoto" accept="image/*" hidden></div>
     <div class="card">My colour<div id="avatarPick"></div></div>
     <button id="profileSave">Save my profile</button>
   </div>
@@ -623,6 +626,7 @@ function startHub(R) {
         else if (d.t === 'status') { known.info = info(conn.peer, d, known.info); publish(); }
         else if (d.t === 'bye') remove(conn.peer, conn);
         else if (d.t === 'typing') sendAll({ t: 'typing', uid: known.info.uid, name: known.info.name });
+        else if (d.t === 'seen' && Number.isFinite(d.at)) sendAll({ t: 'seen', uid: known.info.uid, name: known.info.name, at: d.at });
         else if (d.t === 'delete') sendAll({ t: 'delete', id: String(d.id).slice(0, 40), token: String(d.token).slice(0, 60) });
         else if (d.t === 'react' && (d.emoji === '' || REACTIONS.includes(d.emoji))) {
           sendAll({ t: 'react', id: String(d.id).slice(0, 40), uid: known.info.uid, name: known.info.name, emoji: d.emoji, at: Date.now() });
@@ -740,7 +744,13 @@ function onData(R, d) {
   else if (d.t === 'delete') applyDelete(R, d.id, d.token);
   else if (d.t === 'react') applyReact(R, d);
   else if (d.t === 'cheer') showCheer(R, d);
-  else if (d.t === 'typing' && d.uid !== uid) {
+  else if (d.t === 'seen' && d.uid !== uid && /^[a-z0-9-]{1,40}$/i.test(String(d.uid)) && Number.isFinite(d.at)) {
+    R.seen ||= new Map();
+    const prev = R.seen.get(d.uid);
+    R.seen.set(d.uid, { name: String(d.name).slice(0, 30), at: Math.max(prev?.at || 0, d.at) });
+    noteLastSeen(R, d.uid);
+    render();
+  } else if (d.t === 'typing' && d.uid !== uid) {
     R.typing.set(String(d.uid), { name: String(d.name).slice(0, 30), until: Date.now() + 3500 });
     render();
     setTimeout(render, 3600);
@@ -756,7 +766,7 @@ function setMembers(R, list) {
   for (const m of R.members) if (!R.joinedAt.has(m.id)) R.joinedAt.set(m.id, { at: Date.now(), early: !R.synced });
   if (R.synced) {
     for (const m of R.members) if (!before.has(m.id) && m.id !== R.me.id) toast(`${m.name} joined room ${R.code}`);
-    for (const [id, m] of before) if (id !== R.me.id && !R.members.some((x) => x.id === id)) { R.joinedAt.delete(id); toast(`${m.name} left room ${R.code}`); }
+    for (const [id, m] of before) if (id !== R.me.id && !R.members.some((x) => x.id === id)) { noteLastSeen(R, m.uid); R.joinedAt.delete(id); toast(`${m.name} left room ${R.code}`); }
   }
   R.synced = true;
   if (page === 'whoPage' && active === R.code) renderWho();
@@ -1390,6 +1400,7 @@ function dayOf(at) {
   if (day.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return day.toLocaleDateString([], { day: 'numeric', month: 'short', year: day.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
+const seenBy = (R, m) => (m.uid === uid && !m.waiting && !m.deleted && R.seen ? [...R.seen.values()].filter((x) => x.at >= m.at).map((x) => x.name) : []);
 function messageNode(R, m) {
   let swiped = () => false;
   const mine = m.uid === uid;
@@ -1408,6 +1419,8 @@ function messageNode(R, m) {
   who.style.color = mine ? '' : colourFor(m.uid); // each friend keeps the same name colour
   const meta = el('div', 'meta');
   meta.append(el('time', '', m.waiting ? 'Sending…' : timeOf(m.at)));
+  const sb = seenBy(R, m);
+  if (sb.length) meta.append(el('span', 'seen', `✓✓ ${sb.length >= Math.max(1, R.members.length - 1) ? 'Seen' : `Seen by ${sb.join(', ')}`}`));
   const bubble = el('div', 'bubble');
   col.append(who, bubble);
   if (m.reply) {
@@ -1494,7 +1507,7 @@ function renderMessages(R) {
     const { m } = item;
     const quoted = m.reply && R.history.find((x) => x.id === m.reply.id);
     const profile = m.uid === uid ? '' : faceKey(profileOf(m.uid));
-    const key = [m.waiting, m.deleted, Boolean(m.img), Boolean(m.av), m.text, quoted?.deleted, JSON.stringify(m.reacts), profile].join('|');
+    const key = [m.waiting, m.deleted, Boolean(m.img), Boolean(m.av), m.text, quoted?.deleted, JSON.stringify(m.reacts), profile, seenBy(R, m).join(), R.members.length].join('|');
     const node = cached(m.id, key, () => messageNode(R, m));
     node.classList.toggle('first', !together(items[i - 1], item));
     node.classList.toggle('last', !together(item, items[i + 1]));
@@ -1536,6 +1549,24 @@ function renderJump(R) {
   $('jump').lastElementChild.textContent = R.below ? `${R.below} new` : '';
   $('jump').setAttribute('aria-label', R.below ? `Go to newest message, ${R.below} new` : 'Go to newest message');
 }
+const showSeen = () => store.get('fc-showseen', true) !== false;
+function noteLastSeen(R, id, at = Date.now()) {
+  R.lastSeen ||= store.get(`fc-lastseen-${R.code}`, {});
+  if (!/^[a-z0-9-]{1,40}$/i.test(String(id)) || !(at > (R.lastSeen[id] || 0))) return;
+  R.lastSeen[id] = at;
+  const keep = Object.entries(R.lastSeen).sort((x, y) => y[1] - x[1]).slice(0, 50);
+  R.lastSeen = Object.fromEntries(keep);
+  store.set(`fc-lastseen-${R.code}`, R.lastSeen);
+}
+const dayTime = (at) => (new Date(at).toDateString() === new Date().toDateString() ? `today ${timeOf(at)}` : `${new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${timeOf(at)}`);
+// Tell friends how far we have read, only while this chat is on screen.
+function sendSeen(R) {
+  if (!showSeen() || !R.ready || document.hidden || active !== R.code || (call?.show && call.stream)) return;
+  const latest = Math.max(0, ...allMessages(R).filter((m) => !m.waiting).map((m) => m.at));
+  if (latest <= (R.sentSeen || 0)) return;
+  R.sentSeen = latest;
+  toHub(R, { t: 'seen', at: latest });
+}
 function renderWho() {
   const R = rooms.get(active);
   if (!R) return;
@@ -1566,9 +1597,10 @@ function renderWho() {
   }
   const away = new Map();
   for (const x of allMessages(R)) if (x.uid && !seen.has(x.uid) && !x.deleted) away.set(x.uid, x);
+  for (const id of Object.keys(R.lastSeen || store.get(`fc-lastseen-${R.code}`, {}))) if (!seen.has(id) && !away.has(id) && people[id]) away.set(id, { name: people[id].name || 'Friend', at: 0 });
   if (away.size) {
     kids.push(el('h3', '', 'Not online now'));
-    for (const [id, x] of away) kids.push(person(x.name, id, profileOf(id), `Last message ${new Date(x.at).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${timeOf(x.at)}`, '', false, true));
+    for (const [id, x] of away) kids.push(person(x.name, id, profileOf(id), `Last seen ${dayTime(Math.max(x.at, (R.lastSeen || store.get(`fc-lastseen-${R.code}`, {}))[id] || 0))}`, '', false, true));
   }
   if (!away.size && all.length < 2) kids.push(el('p', 'muted', 'Nobody else is here yet. Share the room code with your friends.'));
   list.replaceChildren(...kids);
@@ -1576,6 +1608,8 @@ function renderWho() {
 $('whoBtn').onclick = () => { if (!rooms.get(active)) return; renderWho(); openPage('whoPage'); };
 $('whoBtn').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('whoBtn').click(); } };
 $('whoBack').onclick = closePage;
+$('seenOn').checked = showSeen();
+$('seenOn').onchange = () => { store.set('fc-showseen', $('seenOn').checked); if ($('seenOn').checked) { const R = rooms.get(active); if (R) { R.sentSeen = 0; sendSeen(R); } } toast($('seenOn').checked ? 'Friends can see when you read' : 'Friends cannot see when you read'); };
 function renderRoom() {
   const R = rooms.get(active);
   $('home').hidden = Boolean(R);
@@ -1583,7 +1617,7 @@ function renderRoom() {
   document.body.classList.toggle('in-room', Boolean(R));
   document.querySelector('meta[name=theme-color]').content = R ? LOOKS[chatStyle.look].room : '#4338ca';
   if (!R) return;
-  if (!document.hidden && !(call?.show && call.stream)) R.unread = 0;
+  if (!document.hidden && !(call?.show && call.stream)) { R.unread = 0; sendSeen(R); }
   const others = R.members.filter((m) => m.id !== R.me.id);
   const typing = [...R.typing.values()].filter((t) => t.until > Date.now()).map((t) => t.name);
   $('title').textContent = R.code;
